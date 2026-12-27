@@ -112,7 +112,11 @@ export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDie
  const a=still?0:clamp(-h.top/h.height)
  const p=still?0:clamp(-j.top/(j.height-journey.firstElementChild!.clientHeight))*4.65
  const t=still||innerWidth<=720?0:clamp(-r.top/(r.height-rail.firstElementChild!.clientHeight))
- hero.style.setProperty('--p',String(a))
+ // Ease the hero independently from the longer journey below.
+ const exit=clamp(a/.65)
+ const drift=exit*exit*(3-2*exit)
+ hero.style.setProperty('--p',String(drift*.24))
+ hero.style.setProperty('--drift',String(drift))
  if(food){
    const track=hero.parentElement!.getBoundingClientRect()
    const progress=still?1:clamp(-track.top/Math.max(1,(track.height-h.height)*.82))

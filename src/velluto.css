@@ -279,3 +279,17 @@
 }
 
 .food:not(.v-still) .handi-static,.food.v-still .handi-prompt{display:none}
+
+/* Keep the original first frame and move only the hero artwork. */
+.v-hero{--drift:0;--zoom:-.09;--tilt:-4deg;--travel:4svh}
+.iron .v-hero{--zoom:.045;--tilt:6deg;--travel:3svh}
+.botanical .v-hero{--zoom:.065;--tilt:-2deg;--travel:3.5svh}
+.aura .v-hero{--zoom:.04;--tilt:0deg;--travel:3svh}
+.aura .v-hero .v-cup:after{transform:rotate(calc(-26deg + 15deg * var(--drift)))}
+.food .v-hero{--zoom:-.06;--tilt:0deg;--travel:2svh}
+.v-hero .v-cup{
+ transform:translate(-50%,-50%) translateY(calc(var(--travel) * var(--drift)))
+ scale(calc(1 + var(--zoom) * var(--drift))) rotate(calc(var(--tilt) * var(--drift)));
+}
+.food:not(.v-still) .v-hero .handi{scale:calc(1 + .045 * var(--lift));transform-origin:0 0}
+.food:not(.v-still) .v-hero .v-field{translate:0 calc(-2svh * var(--lift))}

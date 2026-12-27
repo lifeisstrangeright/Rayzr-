@@ -260,7 +260,13 @@
 
 /* Reserve scroll distance for the Copper Table opening. */
 .handi-track:focus{outline:none}
-.food:not(.v-still) .handi-track{padding-bottom:60svh}
+.velluto:not(.v-still) .v-opening::after{content:'';display:block;height:68svh}
+.velluto.food:not(.v-still) .handi-track::after{content:'';display:block;height:84svh}
+.v-opening .v-hero{position:sticky;top:0}
+@media(max-height:690px){
+ .velluto:not(.v-still) .v-opening::after{content:'';display:block;height:0}
+ .velluto.food:not(.v-still) .handi-track::after{content:'';display:block;height:60svh}
+}
 .food .handi-track .v-hero{position:sticky;top:0;--lift:0;--lid-opacity:1}
 .food .v-hero .handi{width:min(30vw,34svh);aspect-ratio:1}
 .food .handi img{position:absolute;inset:0;max-height:none}
@@ -280,8 +286,8 @@
 
 .food:not(.v-still) .handi-static,.food.v-still .handi-prompt{display:none}
 
-/* Keep the original first frame and move only the hero artwork. */
-.v-hero{--drift:0;--zoom:-.09;--tilt:-4deg;--travel:4svh}
+/* A short pinned close-up, then a softer exit into the selection. */
+.v-hero{--beat:0;--focus:0;--drift:0;--zoom:-.09;--tilt:-4deg;--travel:4svh}
 .iron .v-hero{--zoom:.045;--tilt:6deg;--travel:3svh}
 .botanical .v-hero{--zoom:.065;--tilt:-2deg;--travel:3.5svh}
 .aura .v-hero{--zoom:.04;--tilt:0deg;--travel:3svh}
@@ -289,7 +295,39 @@
 .food .v-hero{--zoom:-.06;--tilt:0deg;--travel:2svh}
 .v-hero .v-cup{
  transform:translate(-50%,-50%) translateY(calc(var(--travel) * var(--drift)))
- scale(calc(1 + var(--zoom) * var(--drift))) rotate(calc(var(--tilt) * var(--drift)));
+ scale(calc(1 + var(--zoom) * var(--drift) + var(--push,.17) * var(--beat) - .05 * var(--focus))) rotate(calc(var(--tilt) * var(--drift) + var(--roll,-8deg) * var(--beat)));
 }
 .food:not(.v-still) .v-hero .handi{scale:calc(1 + .045 * var(--lift));transform-origin:0 0}
 .food:not(.v-still) .v-hero .v-field{translate:0 calc(-2svh * var(--lift))}
+
+.v-hero:before{
+ content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse 27% 41% at 50% 45%,var(--glow),transparent);
+ mix-blend-mode:screen;opacity:calc(.53 * var(--beat));
+ transform:translateX(calc(-22% + 44% * var(--focus)));
+}
+.v-hero h1>span{translate:calc(-2vw * var(--beat)) 0}
+.v-hero h1>span+span{translate:calc(2vw * var(--beat)) 0}
+.v-hero .v-field{rotate:calc(var(--orbit,12deg) * var(--focus))}
+.v-hero .v-field i:nth-child(3n){scale:calc(1 + .75 * var(--beat))}
+.v-hero .v-field i:nth-child(3n+1){translate:0 calc(-5svh * var(--beat))}
+.v-hero .v-origin hr{transform-origin:right;scale:calc(1 - .62 * var(--beat)) 1}
+.v-hero .v-origin{translate:0 calc(-2svh * var(--beat))}
+.v-hero .v-edge svg{translate:0 calc(7px * var(--beat))}
+.iron .v-hero{--roll:17deg;--push:.19;--orbit:-18deg}
+.iron .v-hero .v-field i:nth-child(3n){scale:1 calc(1 + var(--beat)*2);rotate:calc(24deg * var(--focus))}
+.food .v-hero{--roll:0deg;--push:.07;--orbit:-10deg}
+.botanical .v-hero{--roll:6deg;--push:.13;--orbit:19deg}
+.botanical .v-hero .v-cup img{filter:drop-shadow(0 18px 18px #0007) brightness(calc(1 + .19 * var(--beat)))}
+.aura .v-hero{--roll:0deg;--push:.1;--orbit:-14deg}
+.aura .v-hero .v-cup:after{rotate:calc(55deg * var(--focus));scale:calc(1 + .11 * var(--beat))}
+.cafe .v-hero .v-cup:before{
+ display:block;opacity:var(--beat);bottom:64%;height:44%;
+ background:radial-gradient(ellipse,#fff1d488,transparent 67%);
+ transform:translateY(calc(-45% * var(--focus))) skew(calc(-16deg + 32deg * var(--focus)));
+}
+@media(max-width:720px){
+ .velluto .v-hero h1>span{translate:0 0}
+ .velluto .v-hero{--push:.09}
+ .velluto .v-hero .v-cup{translate:0 calc(-1svh * var(--beat))}
+}

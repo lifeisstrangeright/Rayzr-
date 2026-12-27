@@ -109,17 +109,23 @@ export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDie
  const still=reduced.matches||!gl
  page.classList.toggle('v-still',still)
  const h=hero.getBoundingClientRect(),j=journey.getBoundingClientRect(),r=rail.getBoundingClientRect()
+ const track=hero.parentElement!.getBoundingClientRect()
+ const duration=Math.max(0,track.height-h.height)
+ const phase=still||duration<1?0:clamp(-track.top/duration)
+ const focus=phase*phase*(3-2*phase)
+ const beat=Math.sin(focus*Math.PI)
  const a=still?0:clamp(-h.top/h.height)
  const p=still?0:clamp(-j.top/(j.height-journey.firstElementChild!.clientHeight))*4.65
  const t=still||innerWidth<=720?0:clamp(-r.top/(r.height-rail.firstElementChild!.clientHeight))
  // Ease the hero independently from the longer journey below.
  const exit=clamp(a/.65)
  const drift=exit*exit*(3-2*exit)
- hero.style.setProperty('--p',String(drift*.24))
+ hero.style.setProperty('--focus',String(focus))
+ hero.style.setProperty('--beat',String(beat))
+ hero.style.setProperty('--p',String(focus*.42+drift*.24))
  hero.style.setProperty('--drift',String(drift))
  if(food){
-   const track=hero.parentElement!.getBoundingClientRect()
-   const progress=still?1:clamp(-track.top/Math.max(1,(track.height-h.height)*.82))
+   const progress=still||duration<1?1:clamp(phase/.82)
    const lift=progress*progress*(3-2*progress)
    hero.style.setProperty('--lift',String(lift))
    hero.style.setProperty('--lid-opacity',String(clamp((1-lift)*3)))
@@ -151,7 +157,7 @@ export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDie
  const nav=links.map(([id,title])=><button key={id} onClick={()=>{toggle(false);jump(id)}}>{title}</button>)
  const [first,...tail]=line.split('. ')
  return <div ref={root} className={'velluto '+(d?.skin||'cafe')} style={{'--gold':accent} as CSSProperties}>
- <div id="v-top" tabIndex={-1} className={food?"handi-track":undefined}>
+ <div id="v-top" tabIndex={-1} className={food?'v-opening handi-track':'v-opening'}>
  <section className="v-hero">
  <header>{mark}<nav>{nav}</nav><button className="v-back" onClick={back}>← Rayzr Studio</button><button className="v-toggle" aria-expanded={expanded} aria-label={expanded?"Close navigation":"Open navigation"} onClick={()=>toggle(!expanded)}>{expanded?'Close':'Menu'}</button><button className="v-btn" onClick={()=>store?open("Bag"):jump("hours")}>{store?"Bag ("+count+")":d?"Hours":"Visit us"} <ArrowUpRight/></button></header>
  {expanded&&<div className="v-dropdown">{nav}<button onClick={back}>← Rayzr Studio</button></div>}

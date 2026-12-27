@@ -83,8 +83,8 @@ function HandiLid(){
  </svg></>
 }
 function Cup({hero,subject}:{hero?:string,subject?:string}){return <div className="v-cup"><img src={hero?"/art/"+hero+".webp":"/art/cup.webp"} alt={subject||"Ivory cup with a gold rim, leaf latte art and matching saucer"}/></div>}
-type Props={slug:Slug,children:React.ReactNode,count:number,tab:string,diet:string,setTab:(s:string)=>void,setDiet:(s:string)=>void,name:string,line:string,logo:string,category:string,accent:string,hide:number[],open:(p:string)=>void,choose:(i:number)=>void,back:()=>void,quote:()=>void}
-export default function Velluto({slug,children,count,tab,diet,setTab,setDiet,name,line,logo,category,accent,hide,open,choose,back,quote}:Props){
+type Props={tour?:React.ReactNode,slug:Slug,children:React.ReactNode,count:number,tab:string,diet:string,setTab:(s:string)=>void,setDiet:(s:string)=>void,name:string,line:string,logo:string,category:string,accent:string,hide:number[],open:(p:string)=>void,choose:(i:number)=>void,back:()=>void,quote:()=>void}
+export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDiet,name,line,logo,category,accent,hide,open,choose,back,quote}:Props){
  const d=slug==='brew-bloom'?null:editions[slug]
  const menu=catalog[slug],store=slug==='earth-theory',gym=slug==='iron-district',food=slug==='copper-table',salon=slug==='aura'
  const chapters=d?.chapters||coffeeSteps
@@ -154,10 +154,11 @@ export default function Velluto({slug,children,count,tab,diet,setTab,setDiet,nam
  <Field/>{food?<div className="v-cup handi"><img src="/art/foodhero0.webp" alt="Kolkata dum biryani in a copper handi"/><HandiLid/></div>:cup}
  <div className="v-actions"><p>{d?brands[slug][8]:'Single-estate coffee from the hills of Karnataka, roasted in Bengaluru.'}</p><button className="v-btn" onClick={()=>jump('selection')}>{d?d.action:'Explore our coffee'} <ArrowRight/></button><button className="v-btn ghost" disabled={!!d&&!store&&hide.length===menu.length} onClick={()=>d?(store?open('Bag'):choose(Math.max(0,menu.findIndex((_,i)=>!hide.includes(i))))):jump('story')}>{d?d.cta:"Discover our story"} <ArrowRight/></button></div>
  <div className="v-origin">{d?<><small>— {d.feature[0]}</small><h3>{d.feature[1]}</h3>{d.feature[2]}<hr/><i>{d.feature[3]}</i><p>{d.feature[4]}</p></>:<><small>— On the bar today</small><h3>Chikkamagaluru</h3>Washed arabica · 1,350 m<hr/><i>Cocoa, jaggery, red cherry</i><p>18 g &nbsp; → &nbsp; 36 g &nbsp; · &nbsp; 93 °C</p></>}</div>
- <div className="v-edge"><button onClick={()=>jump('selection')}><ArrowDown/> {food?<><span className="handi-prompt">Scroll to open</span><span className="handi-static">Explore menu</span></>:"Scroll to explore"}</button><small>{d?d.edge:'Roasted in-house every Tuesday'}</small></div>
+ <div className="v-edge"><button onClick={()=>jump(gym?"club-tour":"selection")}><ArrowDown/> {food?<><span className="handi-prompt">Scroll to open</span><span className="handi-static">Explore menu</span></>:gym?"Tour the gym":"Scroll to explore"}</button><small>{d?d.edge:'Roasted in-house every Tuesday'}</small></div>
  <svg className="v-wave" viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden><path fill="#f2e9d8" d="M0 32Q240 -20 520 20T1000 12V51H0Z"/></svg>
  </section>
  </div>
+ {tour}
  <section className="v-menu" id="selection" tabIndex={-1}>
  <div className="v-head"><h2>{d?.menu[0]||'Pulled.'}<br/>{d?.menu[1]||'Poured.'}<br/><em>{d?.menu[2]||'Perfected.'}</em></h2><div><p>{d?d.intro:'Six ways to enjoy our house roast. Choose a cup to plan your visit.'}</p>{!d&&<button onClick={()=>open('QR menu')}>QR menu ↗</button>}</div></div>
   {store?<div className="concept earth-theory v-shop">{children}</div>:<>

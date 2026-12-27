@@ -6,6 +6,33 @@ import {Bean,ArrowUpRight,ArrowRight,ArrowDown} from 'lucide-react'
 import {catalog} from './catalog'
 import './velluto.css'
 
+const menuImages: Record<string, string> = {
+  "Espresso": "v0",
+  "Cappuccino": "v1",
+  "Latte": "v2",
+  "Mocha": "v3",
+  "Americano": "v4",
+  "Macchiato": "v5",
+  "Paneer tikka": "food0",
+  "Tandoori chicken": "food1",
+  "Butter chicken": "food2",
+  "Kolkata dum biryani": "food3",
+  "Dal makhani": "food4",
+  "Butter naan": "food5",
+  "Cold coffee": "cold-coffee",
+  "Iced latte": "iced-latte",
+  "Masala chai": "masala-chai",
+  "Chocolate shake": "chocolate-shake",
+  "Grilled paneer sandwich": "paneer-sandwich",
+  "Veg momos": "veg-momos",
+  "Pesto pasta": "pesto-pasta",
+  "Fudge brownie": "fudge-brownie",
+  "Mango cold foam": "mango-cold-foam",
+  "Gulab jamun": "gulab-jamun",
+  "Gondhoraj cooler": "gondhoraj-cooler",
+  "Shorshe bhetki": "shorshe-bhetki"
+}
+
 const coffeeSteps=[
  ['Origin','On the shaded slopes of Chikkamagaluru, arabica grows beneath silver oak and pepper vines.','Karnataka  ·  1,350 m'],
  ['Harvest','Pickers return to the same branches several times, taking only the cherries that have turned a deep red.','Hand picked  ·  December to February'],
@@ -99,7 +126,7 @@ export default function Velluto({slug,children,count,tab,diet,setTab,setDiet,nam
  <div className="v-head"><h2>{d?.menu[0]||'Pulled.'}<br/>{d?.menu[1]||'Poured.'}<br/><em>{d?.menu[2]||'Perfected.'}</em></h2><div><p>{d?d.intro:'Six ways to enjoy our house roast. Choose a cup to plan your visit.'}</p>{!d&&<button onClick={()=>open('QR menu')}>QR menu ↗</button>}</div></div>
   {store?<div className="concept earth-theory v-shop">{children}</div>:<>
  <div className="v-filters">{['All',...new Set(menu.map(m=>m[2]))].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}{food&&<select aria-label="Diet" value={diet} onChange={e=>setDiet(e.target.value)}><option>All</option><option>Veg</option><option>Non-veg</option></select>}</div>
- <div className="v-grid">{menu.map(([drink,price,group,desc],i)=>hide.includes(i)||(tab==='All'&&diet==='All'?i>=6:(tab!=='All'&&group!==tab)||(diet!=='All'&&desc.includes('Non-veg')!==(diet==='Non-veg')))?null:<button key={drink} onClick={()=>choose(i)}><img loading="lazy" src={photo(salon&&i===6?8:salon&&i===1?2:salon&&i===2?1:i>5?i%6:i)} alt=""/><strong>{drink}<b>₹{price}</b></strong><p>{desc}</p></button>)}</div>
+ <div className="v-grid">{menu.map(([drink,price,group,desc],i)=>hide.includes(i)||(tab==='All'&&diet==='All'?(!food&&!!d&&i>=6):(tab!=='All'&&group!==tab)||(diet!=='All'&&desc.includes('Non-veg')!==(diet==='Non-veg')))?null:<button key={drink} onClick={()=>choose(i)}><img loading="lazy" src={food || !d ? `/art/${menuImages[drink]}.webp` : photo(salon&&i===6?8:salon&&i===1?2:salon&&i===2?1:i>5?i%6:i)} alt={drink}/><strong>{drink}<b>₹{price}</b></strong><p>{desc}</p></button>)}</div>
  {!gym&&<details><summary>{salon?'All services':'Full menu & kitchen'}</summary>{menu.map(([n,p],i)=>hide.includes(i)?null:<button key={n} onClick={()=>choose(i)}>{n}<span>₹{p} ↗</span></button>)}</details>}</>}
  </section>
  <section id="journey" tabIndex={-1} className="v-intro"><img loading="lazy" src={photo(6)} alt=""/><h2>{d?.journey[0]||'From the'}<br/>{d?.journey[1]||'bean to the'}<br/><em>{d?.journey[2]||'perfect cup.'}</em></h2></section>

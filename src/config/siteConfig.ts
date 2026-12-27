@@ -114,6 +114,7 @@ export const siteConfig = {
 
   navLinks: [
 
+    { label: 'Inside', href: '#inside' },
     { label: 'Work', href: '#work' },
     { label: 'Services', href: '#services' },
     { label: 'Pricing', href: '#pricing' },

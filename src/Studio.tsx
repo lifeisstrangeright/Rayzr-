@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, ArrowLeft, ArrowRight, ArrowDown, Menu, X } from 'lucide-react'
 import { siteConfig as site, buildWhatsAppUrl, type IndustryId, type PackageId } from './config/siteConfig'
 import './studio.css'
+import './journey.css'
 
 const names = ['Restaurant','Café','Gym','Salon','Software']
 const stories = [
@@ -22,11 +23,15 @@ export function Navbar(){
   const trigger=useRef<HTMLButtonElement>(null)
   const [scrolled,update]=useState(false)
   useEffect(()=>{
-    const check=()=>update(window.scrollY>innerHeight*.85)
+    const check=()=>{
+      update((document.querySelector('.sequence')?.getBoundingClientRect().bottom ?? 0)<75)
+      document.querySelector('.mast')?.classList.toggle('away',scrollY>50)
+    }
+    check()
     window.addEventListener('scroll',check,{passive:true})
     return ()=>window.removeEventListener('scroll',check)
   },[])
-  return <header className="mast"  onKeyDown={e=>{if(e.key==='Escape'){toggle(false);trigger.current?.focus()}}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))toggle(false)}}>
+  return <header className={scrolled?"mast":"mast opening"}  onKeyDown={e=>{if(e.key==='Escape'){toggle(false);trigger.current?.focus()}}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))toggle(false)}}>
     <div className="wrap bar" onClick={e=>{if((e.target as Element).closest('a'))toggle(false)}}>
       <Logo/>
       <button ref={trigger} className="hamb" aria-controls="navigation" aria-expanded={open} aria-label="Menu" onClick={()=>toggle(!open)}>{open?<X/>:<Menu/>}</button>
@@ -45,32 +50,127 @@ function Devices({i,hero=false}:{i:number;hero?:boolean}){
     <div className="hand"><Shot i={i} phone urgent={hero}/></div>
   </div>
 }
+const colors=['#b6a3d3','#b9d6aa','#ff956c','#f5b7ca','#8ccfc3']
+const benefits=[
+  ['Set the scene','Show the menu','Fill a table'],
+  ['Welcome guests','Explore roasts','Plan a visit'],
+  ['Show the floor','Compare plans','Try a session'],
+  ['Meet the studio','Find a stylist','Book a visit'],
+  ['Take an order','Record payment','Reward a regular']
+]
+function Screen({i}:{i:number}){
+  return <span className="shell"><Shot i={i} phone urgent/></span>
+}
 export function Hero(){
   const [i,set]=useState(0)
-  return <section className="cover" onPointerMove={e=>{
-    if(e.pointerType!=='mouse')return
-    e.currentTarget.style.setProperty('--turn',((e.clientX/innerWidth-.5)*6)+'deg')
-    e.currentTarget.style.setProperty('--drift',((e.clientY/innerHeight-.5)*12)+'px')
-  }}>
-    <div className="wrap splash">
-      <div className="lead">
-        <p className="kicker"><b/>Independent web studio &nbsp; / &nbsp; India</p>
-        <h1><span>YOUR BUSINESS.</span> <em>BEYOND</em> ORDINARY<span className="dot">.</span></h1>
-        <p className="intro">We design and develop premium websites for restaurants, cafés, gyms and salons.</p>
-        <div className="actions"><a className="cta magnet" href="#contact" onPointerMove={e=>{
-          if(e.pointerType!=='mouse'||matchMedia('(prefers-reduced-motion: reduce)').matches)return
-          const rect=e.currentTarget.getBoundingClientRect()
-          e.currentTarget.style.transform='translate('+((e.clientX-rect.left-rect.width/2)*.07)+'px,'+((e.clientY-rect.top-rect.height/2)*.12)+'px)'
-        }} onPointerLeave={e=>{e.currentTarget.style.transform=''}}>Start Your Project <ArrowUpRight/></a><a href="#work">Explore Our Work <ArrowDown/></a></div>
-        <p className="rate">Websites from <strong>₹2,999</strong> <span> / </span> One-time</p>
+  const [play,auto]=useState(false)
+  const [step,change]=useState(0)
+  const root=useRef<HTMLDivElement>(null)
+  const swipe=useRef(0)
+  const last=useRef(0)
+  const previous=useRef(i)
+  useEffect(()=>{previous.current=i},[i])
+  function select(n:number){
+    auto(false)
+    set((n+5)%5)
+  }
+  useEffect(()=>{
+    if(!play)return
+    const timer=setInterval(()=>{if(!document.hidden)set(n=>(n+1)%5)},4800)
+    return ()=>clearInterval(timer)
+  },[play])
+  useEffect(()=>{
+    const node=root.current!
+    const source=node.querySelector<HTMLElement>('.origin')!
+    const landing=node.querySelector<HTMLElement>('.landing')!
+    const mid=node.querySelector<HTMLElement>('.middle')!
+    const fly=node.querySelector<HTMLElement>('.fly')!
+    const reduce=matchMedia('(prefers-reduced-motion:reduce)')
+    const clamp=(v:number)=>Math.max(0,Math.min(1,v))
+    let frame=0
+    function draw(){
+      frame=0
+      const a=source.getBoundingClientRect(), b=mid.getBoundingClientRect(), c=landing.getBoundingClientRect()
+      const story=node.querySelector('.sequence')!.getBoundingClientRect()
+      const height=node.querySelector('.pinned')!.clientHeight
+      const p=clamp(-story.top/Math.max(1,story.height-height))
+      const enter=clamp(1-story.top/height), exit=clamp((height-story.bottom)/height)
+      if(enter>.02)auto(false)
+      const k=reduce.matches||innerHeight<=680?0:Math.min(2,Math.floor(3*p))
+      change(k)
+      const active=!reduce.matches&&innerHeight>680&&enter>0&&exit<1
+      node.style.setProperty('--out',String(1-clamp((enter-.02)*6)))
+      node.style.setProperty('--in',String(clamp((enter-.74)*5)*(1-clamp(exit*6))))
+      node.style.setProperty('--titles',String(clamp((exit-.7)*6)))
+      node.classList.toggle('moving',active)
+      node.classList.toggle('past-intro',active&&enter>.18)
+      node.classList.toggle('between',active&&(enter<.74||exit>.17))
+      if(!active)return
+      const from=exit>0?b:a,to=exit>0?c:b,t=exit||enter
+      const mix=(x:number,y:number)=>x+(y-x)*t
+      const w=mix(from.width,to.width)
+      const angle=180*(clamp((p-.24)*6)+clamp((p-.57)*6))+360*exit
+      fly.style.width=w+'px'
+      fly.style.transform='translate3d('+mix(from.left,to.left)+'px,'+mix(from.top,to.top)+'px,0) perspective(1100px) rotateY('+angle+'deg) rotateZ('+(-10*Math.sin(t*Math.PI))+'deg)'
+      node.style.setProperty('--spread',String(Math.sin(Math.PI*exit)))
+    }
+    function request(){if(!frame)frame=requestAnimationFrame(draw)}
+    draw()
+    addEventListener('scroll',request,{passive:true})
+    addEventListener('resize',request)
+    reduce.addEventListener('change',request)
+    return ()=>{cancelAnimationFrame(frame);removeEventListener('scroll',request);removeEventListener('resize',request);reduce.removeEventListener('change',request)}
+  },[i])
+  const p=projects[i]
+  return <div className="journey" ref={root} style={{background:colors[i]}}>
+    <section className="orbit" style={{background:colors[previous.current]}} aria-label="Featured projects" aria-roledescription="carousel" onKeyDown={e=>{
+      if(e.key==='ArrowLeft')select(i-1)
+      if(e.key==='ArrowRight')select(i+1)
+    }}>
+      <div className="wash" key={i} style={{background:colors[i]}}/>
+      <div className="ripples"/>
+      <p className="stamp">Your business. Beyond ordinary.</p>
+      <div className="arc" onTouchStart={e=>swipe.current=e.touches[0].clientX} onTouchEnd={e=>{
+        const delta=e.changedTouches[0].clientX-swipe.current
+        if(Math.abs(delta)>40){last.current=Date.now();select(i-Math.sign(delta))}
+      }}>
+        {projects.map((item,j)=>{
+          const k=(j-i+7)%5-2
+          return <button key={item.id} className={'slot place'+(k+2)} aria-pressed={i===j} aria-label={(i===j?'Open ':'Select ')+item.title} onClick={()=>{
+            if(Date.now()-last.current<350)return
+            if(i===j)window.location.assign(link(i))
+            else select(j)
+          }}><Screen i={j}/></button>
+        })}
+        <div className="origin"/>
       </div>
-      <div className="stage">
-        <a href={link(i)} aria-label={'Open '+projects[i].title+' demo'}><Devices i={i} hero/></a>
-        <div className="pager"><span aria-live="polite">0{i+1} &nbsp; / &nbsp; {projects[i].title}</span>
-        <button aria-label="Previous project" onClick={()=>set((i+3)%4)}><ArrowLeft/></button><button aria-label="Next project" onClick={()=>set((i+1)%4)}><ArrowRight/></button></div>
+      <div className="digits"><b>0{i+1}</b> / 05<button aria-pressed={play} onClick={()=>auto(!play)}>{play?'Ⅱ Pause':'▷ Autoplay'}</button></div>
+      <button className="round prev" aria-label="Previous project" onClick={()=>select(i-1)}><ArrowLeft/></button>
+      <button className="round next" aria-label="Next project" onClick={()=>select(i+1)}><ArrowRight/></button>
+      <div className="orbitText">
+        <p>{names[i]} &nbsp; / &nbsp; {i===4?'Founder-built software':'Website concept'}</p>
+        <h1 key={i} aria-live="polite">{p.title}</h1>
+        <div className="heroActions"><a href="#contact">Start Your Project <ArrowUpRight/></a><a href="#work">Explore Our Work <ArrowDown/></a></div>
       </div>
-    </div>
-  </section>
+      <p className="starting">Websites from <b>₹2,999</b></p>
+    </section>
+    <section className="sequence" id="inside">
+      <div className="pinned">
+        <div className="marks" aria-hidden="true"><span>✳</span><span>&lt;/&gt;</span><span>↗</span><span>✦</span></div>
+        <div className="giant" aria-hidden="true">0{step+1}</div>
+        <div className="hook"><p>Inside / {p.title}</p><h2 key={step}>{benefits[i][step]}</h2></div>
+        <div className="middle"><Screen i={i}/></div>
+        <div className="explain"><p>{stories[i]}</p><a href={link(i)}>Open {p.title} ↗</a></div>
+      </div>
+    </section>
+    <div className="fly" aria-hidden="true"><Screen i={i}/><span className="reverse"><Shot i={i} phone urgent/></span></div>
+    <section className="shelf" id="range">
+      <h2>Pick a project.</h2><p>We design and develop premium websites for restaurants, cafés, gyms and salons. Explore our four concepts and founder-built software.</p>
+      <div className="lineup">{projects.map((item,j)=><a key={item.id} href={link(j)} style={{background:colors[j]}}>
+        <small>0{j+1} / {names[j]}</small><span className={i===j?'landing':''}><Screen i={j}/></span><strong>{item.title} ↗</strong>
+      </a>)}</div>
+    </section>
+  </div>
 }
 function Sample({i}:{i:number}){
   const [tab,set]=useState(0)
@@ -100,7 +200,7 @@ export function Work({choose}:{choose:(i:IndustryId)=>void}){
     return ()=>observer.disconnect()
   },[filter])
   return <section id="work" tabIndex={-1}>
-    <div className="wrap workTitle" id="industries"><div><p className="kicker">01 / Portfolio</p><h2 className="rise">Selected <em>work.</em></h2></div>
+    <div className="wrap workTitle" id="industries"><div><p className="kicker">01 / Portfolio</p><h2 className="rise">Project <em>details.</em></h2></div>
       <div className="filters">{['All',...names].map((n,j)=><button key={n} aria-pressed={filter===j-1} onClick={()=>pick(j-1)}>{n}</button>)}</div>
     </div>
     {projects.map((p,i)=>filter!==-1&&filter!==i?null:<article key={p.id} className={'case case'+i}>

@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {catalog} from './catalog'
 import {money} from './Demo'
 const goods=catalog['earth-theory']
-const photo=(i:number,j=0)=>'/art/item'+i+'-'+j+'.webp'
+const photo=(i:number)=>'/art/item'+i+'-0.webp?v=studio'
 export default function Shop({panel,open,index,select,hide,count}:{panel:string,open:(s:string)=>void,index:number,select:(i:number)=>void,hide:number[],count:(n:number)=>void}){
  const [filter,F]=useState('All'),[search,Q]=useState(''),[wish,W]=useState<number[]>([]),[cart,C]=useState<Record<string,number>>({}),[discount,D]=useState(false),[note,N]=useState(''),[variant,V]=useState('Standard'),[angle,A]=useState(0),[news,U]=useState(false)
  const ref=useRef<HTMLDialogElement>(null)
@@ -28,7 +28,7 @@ export default function Shop({panel,open,index,select,hide,count}:{panel:string,
  <dialog ref={ref} aria-label={'Shop '+panel} onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}><div className="sheet">
  <button className="close" onClick={close} aria-label="Close">×</button><small>Earth Theory · Demo only</small><h3>{panel==='Details'?product[0]:panel}</h3>
  {panel==='Details'&&<>
- <button onClick={()=>A(1-angle)}><img className="detail" src={photo(index,angle)} alt={product[0]+' · tap for another angle'}/></button>
+ <button style={{overflow:'hidden',cursor:angle?'zoom-out':'zoom-in'}} aria-label={angle?'Zoom out':'Zoom in'} aria-pressed={!!angle} onClick={()=>A(1-angle)}><img className="detail" style={{transform:angle?'scale(1.65)':'none'}} src={photo(index)} alt={product[0]}/></button>
  <p>{product[3]} · {money(product[1])}</p>
  <label>Packaging<select value={variant} onChange={e=>V(e.target.value)}><option>Standard</option><option>Gift wrap</option></select></label>
  <button className="solid" onClick={()=>{let k=index+' '+variant;change(k,(cart[k]||0)+1);open('Bag')}}>Add to bag</button>{save(index)}

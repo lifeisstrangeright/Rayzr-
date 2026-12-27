@@ -1,17 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Check, ChevronDown, Clock, Copy, MapPin, Menu, X } from 'lucide-react';
+import { Check, ChevronDown, Clock, Copy, MapPin } from 'lucide-react';
 import { ironDistrictConfig } from './configs/ironDistrictConfig';
 import { DemoReturnBar } from './components/DemoReturnBar';
 import { GalleryLightbox } from './components/GalleryLightbox';
+import { IronDistrictExperience } from './components/IronDistrictExperience';
 import { SharedDemoProps } from './types';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: SharedDemoProps) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [classFilter, setClassFilter] = useState<string>('All');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
@@ -26,7 +26,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    window.scrollTo({top:0,behavior:'instant'});
     const ctx = gsap.context(() => {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       gsap.fromTo(
@@ -75,7 +75,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
       return;
     }
     setNotice(
-      'Demo validation complete. No real trial slot or membership was booked—connect a live form endpoint or WhatsApp business number for client deployment.'
+      'Demo request reviewed. No booking was made. You can copy the summary below.'
     );
   };
 
@@ -94,129 +94,12 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
       ref={rootRef}
       className="min-h-screen bg-[#0A0B0D] pb-16 text-[#F3F5F8] selection:bg-[#C6FF3D] selection:text-[#0A0B0D]"
     >
-      {/* Navigation */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0A0B0D]/95">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-5 sm:px-8">
-          <a
-            href="#id-top"
-            style={{ fontFamily: 'var(--font-condensed)' }}
-            className="text-2xl font-bold uppercase tracking-wider text-[#F3F5F8] whitespace-nowrap shrink-0"
-          >
-            {ironDistrictConfig.brand.name}
-          </a>
+      <main>
+        {/* Spiral splash, scroll stage with 3D spoke tags, and 6-plate 3D ring carousel */}
+        <IronDistrictExperience />
 
-          <nav
-            aria-label="Iron District navigation"
-            className="hidden md:flex items-center gap-7 text-xs font-semibold uppercase tracking-widest text-[#9AA2B2]"
-          >
-            <a href="#id-facilities" className="hover:text-[#C6FF3D] whitespace-nowrap shrink-0">
-              Facilities
-            </a>
-            <a href="#id-memberships" className="hover:text-[#C6FF3D] whitespace-nowrap shrink-0">
-              Plans
-            </a>
-            <a href="#id-schedule" className="hover:text-[#C6FF3D] whitespace-nowrap shrink-0">
-              Schedule
-            </a>
-            <a href="#id-coaches" className="hover:text-[#C6FF3D] whitespace-nowrap shrink-0">
-              Coaches
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <a
-              href="#id-join"
-              className="hidden sm:inline-flex min-h-[38px] items-center justify-center rounded-sm bg-[#C6FF3D] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#0A0B0D] hover:bg-[#D5FF70] transition-colors whitespace-nowrap shrink-0"
-            >
-              Free Trial
-            </a>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-expanded={mobileMenuOpen}
-              aria-label="Toggle gym menu"
-              className="inline-flex md:hidden h-10 w-10 items-center justify-center border border-white/15 text-[#F3F5F8]"
-            >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-        </div>
-
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-white/10 bg-[#0A0B0D] px-5 py-4">
-            <nav className="flex flex-col gap-2 text-sm font-medium uppercase tracking-wide">
-              {[
-                { label: 'Facilities', href: '#id-facilities' },
-                { label: 'Memberships', href: '#id-memberships' },
-                { label: 'Class Schedule', href: '#id-schedule' },
-                { label: 'Coaches', href: '#id-coaches' },
-                { label: 'FAQ', href: '#id-faq' },
-                { label: 'Book Free Trial', href: '#id-join' },
-              ].map((l) => (
-                <a
-                  key={l.href}
-                  href={l.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-2 border-b border-white/10"
-                >
-                  {l.label}
-                </a>
-              ))}
-            </nav>
-          </div>
-        )}
-      </header>
-
-      {/* Industrial Hero */}
-      <section
-        id="id-top"
-        className="relative flex min-h-[82svh] items-end overflow-hidden pb-16 pt-24 sm:pb-24"
-      >
-        <img
-          src={ironDistrictConfig.images.hero}
-          alt={ironDistrictConfig.gallery[0].alt}
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#0A0B0D]/95 via-[#0A0B0D]/68 to-[#0A0B0D]/25"
-        />
-        <div className="relative mx-auto w-full max-w-7xl px-5 sm:px-8">
-          <div className="max-w-3xl">
-            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C6FF3D]">
-              {ironDistrictConfig.brand.subtitle}
-            </div>
-            <h1
-              style={{ fontFamily: 'var(--font-condensed)' }}
-              className="mt-4 text-[clamp(3.2rem,7.2vw,6.2rem)] font-bold uppercase leading-[0.94] tracking-tight text-[#F3F5F8]"
-            >
-              Strength for every body, built properly.
-            </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#CBD0DA]">
-              {ironDistrictConfig.brand.tagline} Thoughtful equipment, supportive coaching, and
-              sustainable training habits without intimidation or gimmicks.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a
-                href="#id-join"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-sm bg-[#C6FF3D] px-7 py-3 text-xs font-bold uppercase tracking-wider text-[#0A0B0D] hover:bg-[#D5FF70] transition-colors whitespace-nowrap shrink-0"
-              >
-                Request Free Trial Visit
-              </a>
-              <a
-                href="#id-memberships"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-sm border border-white/25 px-7 py-3 text-xs font-semibold uppercase tracking-wider text-[#F3F5F8] hover:border-[#C6FF3D] hover:text-[#C6FF3D] transition-colors whitespace-nowrap shrink-0"
-              >
-                Compare Memberships
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Facility Tour */}
-      <section id="id-facilities" className="border-t border-white/10 py-24">
+        {/* Facility Tour */}
+        <section id="id-facilities" className="scroll-mt-36 border-t border-white/10 py-24">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
             <div className="lg:col-span-6">
@@ -264,7 +147,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
       {/* Memberships */}
       <section
         id="id-memberships"
-        className="border-t border-white/10 bg-[#101216] py-24"
+        className="scroll-mt-36 border-t border-white/10 bg-[#101216] py-24"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="max-w-2xl">
@@ -339,7 +222,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
       </section>
 
       {/* Class Schedule */}
-      <section id="id-schedule" className="border-t border-white/10 py-24">
+      <section id="id-schedule" className="scroll-mt-36 border-t border-white/10 py-24">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div>
@@ -372,7 +255,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
             </div>
           </div>
 
-          <div className="mt-8 overflow-x-auto rounded-sm border border-white/12">
+          <div tabIndex={0} role="region" aria-label="Weekly class timetable" className="mt-8 overflow-x-auto rounded-sm border border-white/12">
             <table className="w-full min-w-[600px] border-collapse text-left text-sm">
               <thead className="bg-[#14161B] text-xs uppercase tracking-wider text-[#9AA2B2]">
                 <tr>
@@ -407,7 +290,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
       </section>
 
       {/* Trainers */}
-      <section id="id-coaches" className="border-t border-white/10 bg-[#101216] py-24">
+      <section id="id-coaches" className="scroll-mt-36 border-t border-white/10 bg-[#101216] py-24">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <h2
             style={{ fontFamily: 'var(--font-condensed)' }}
@@ -428,7 +311,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
       </section>
 
       {/* Enquiry Form + Hours */}
-      <section id="id-join" className="border-t border-white/10 py-24">
+      <section id="id-join" className="scroll-mt-36 border-t border-white/10 py-24">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-5 sm:px-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <h2
@@ -438,7 +321,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
               Visit Iron District
             </h2>
             <p className="mt-3 text-sm text-[#9AA2B2]">
-              Demonstration enquiry interface only—no real trial visit or membership is saved.
+              Try a trial request with sample details. Nothing is booked or stored.
             </p>
             <div className="mt-8 space-y-4 text-sm text-[#CBD0DA]">
               <div className="flex items-start gap-3">
@@ -608,6 +491,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
         onChangeIndex={setLightboxIdx}
       />
 
+      </main>
       <DemoReturnBar
         templateName={ironDistrictConfig.brand.name}
         onBackToAgency={onBackToAgency}

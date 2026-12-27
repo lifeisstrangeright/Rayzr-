@@ -22,7 +22,7 @@ export function DemoReturnBar({
           <button
             type="button"
             onClick={onBackToAgency}
-            className="inline-flex min-h-[34px] items-center gap-1.5 text-xs font-medium text-[#D4D7DF] hover:text-[#9E86FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium text-[#D4D7DF] hover:text-[#9E86FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Rayzr Digital
@@ -38,7 +38,7 @@ export function DemoReturnBar({
         <button
           type="button"
           onClick={onGetSimilar}
-          className="inline-flex min-h-[34px] items-center gap-1.5 rounded bg-[#7C5CFF] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#9E86FF] hover:text-[#08080A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded bg-[#5737CE] px-2 py-1.5 text-xs font-semibold text-white hover:bg-[#9E86FF] hover:text-[#08080A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           Get a Similar Website
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

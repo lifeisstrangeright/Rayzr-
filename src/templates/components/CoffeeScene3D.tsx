@@ -316,7 +316,7 @@ export function CoffeeScene3D() {
   if (fallback) {
     return (
       <div className="flex h-full w-full items-center justify-center rounded-xl bg-[#19352A] p-8 text-center text-[#F6F0E4]">
-        <div className="text-sm font-medium">Artisan Coffee Concept Preview</div>
+        <img src="/art/daily_grind_cafe.webp" className="h-full w-full object-cover" alt="The Daily Grind café counter" />
       </div>
     );
   }

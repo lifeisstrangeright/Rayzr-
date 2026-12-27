@@ -1,19 +1,89 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Check, Clock, Copy, MapPin, Menu, MessageSquare, X } from 'lucide-react';
+import { Check, Clock, Copy, MapPin, MessageSquare } from 'lucide-react';
 import { emberOakConfig } from './configs/emberOakConfig';
 import { DemoReturnBar } from './components/DemoReturnBar';
 import { GalleryLightbox } from './components/GalleryLightbox';
+import { SpiralShowcaseConfig, SpiralShowcaseExperience } from './components/SpiralShowcaseExperience';
 import { buildTemplateWhatsAppUrl, SharedDemoProps } from './types';
 
 gsap.registerPlugin(ScrollTrigger);
 
 type DietaryFilter = 'all' | 'veg' | 'gluten-free' | 'signature';
 
+const EMBER_OAK_SHOWCASE: SpiralShowcaseConfig = {
+  id: 'eo',
+  modelKind: 'plate',
+  brandTop: 'EMBER &',
+  brandBottom: 'OAK',
+  brandAriaLabel: 'Ember & Oak navigation',
+  navLinks: [
+    { label: 'Home', href: '#eo-top' },
+    { label: 'Story', href: '#eo-story' },
+    { label: 'Hearth', href: '#eo-showcase' },
+    { label: 'Menu', href: '#eo-menu' },
+    { label: 'Gallery', href: '#eo-gallery' },
+  ],
+  navCtaLabel: 'Reserve',
+  navCtaHref: '#eo-reserve',
+  displayFont: '"Cormorant Garamond", Georgia, serif',
+  logoFont: '"Cormorant Garamond", Georgia, serif',
+  palette: {
+    bg: '#0B0908',
+    bgDim: '#17120F',
+    ink: '#F5EFE6',
+    head: '#F5EFE6',
+    muted: '#B8AEA2',
+    accent: '#C87D55',
+    accentText: '#0B0908',
+    outlineStroke: 'rgba(200, 125, 85, 0.56)',
+    splashBg: '#0B0908',
+    splashVignette: 'rgba(0,0,0,0.48)',
+    splashDropTint: '#6E3A20',
+    splashDropRim: 'rgba(255,220,192,0.82)',
+    splashBands: ['#5A2E17', '#A55C36', '#D9956F', 'rgba(255,238,220,0.92)'],
+    splashDropBlob: '#C87D55',
+    orbitCore: 0xfff5ea,
+    orbitMid: 0xd9956f,
+    orbitOuter: 0xa55c36,
+    ribBg: 'rgba(26, 18, 13, 0.96)',
+    ribText: '#F5EFE6',
+    ribSheen: 'rgba(217, 149, 111, 0.65)',
+    scrimCss:
+      'radial-gradient(ellipse 68% 62% at 38% 52%, rgba(11,9,8,0.14) 0%, rgba(11,9,8,0.72) 100%), linear-gradient(to bottom, rgba(11,9,8,0.72) 0%, rgba(11,9,8,0.16) 40%, rgba(11,9,8,0.88) 100%)',
+    keyLightHex: 0xffe8d2,
+    rimLightHex: 0xc87d55,
+    exposureFrom: 0.68,
+    exposureTo: 1.04,
+  },
+  images: {
+    primary: emberOakConfig.images.hero,
+    primaryAlt: emberOakConfig.gallery[0].alt,
+    secondary: emberOakConfig.images.signatureDish,
+    secondaryAlt: emberOakConfig.gallery[1].alt,
+  },
+  headlineLine1: 'THE ART OF',
+  headlineLine2: 'fire.',
+  specLine: 'OAK EMBER · SEASONAL · EVENING',
+  outlineWord: 'EMBER',
+  scrollCue: 'Scroll to the hearth ↓',
+  stageCtaLabel: 'Reserve a Table',
+  stageCtaHref: '#eo-reserve',
+  ribTags: ['SEASONED OAK', 'OPEN FLAME', 'COASTAL PLATES', 'LATE DINING'],
+  defaultIndex: 2,
+  items: [
+    { name: 'Starters', badge: '₹540+', notes: 'Starters · Beetroot / Burrata', subline: 'Charred Seasonal Small Plates', primary: '#2D1C15', accent: '#C87D55', ink: '#F5EFE6' },
+    { name: 'Lamb Shank', badge: '₹1,240', notes: 'Wood Fire · Lamb / Rosemary', subline: 'Slow-Braised Over Oak Coals', primary: '#3A1F14', accent: '#D9956F', ink: '#F5EFE6' },
+    { name: 'Octopus', badge: '₹890', notes: 'Signature · Octopus / Tomato', subline: 'Chilli Oil & Charred Lemon', primary: '#3B2318', accent: '#E09A72', ink: '#F5EFE6' },
+    { name: 'Tiger Prawns', badge: '₹980', notes: 'Coastal · Prawns / Garlic', subline: 'Burnt Butter & Lemon Confit', primary: '#2A1D18', accent: '#C87D55', ink: '#F5EFE6' },
+    { name: 'Vanilla Tart', badge: '₹480', notes: 'Dessert · Caramel / Cocoa', subline: 'Smoked Bean & Hazelnut Cream', primary: '#2E2219', accent: '#D6A170', ink: '#F5EFE6' },
+    { name: 'Botanical Shrub', badge: '₹320', notes: 'Zero-Proof · Plum / Tonic', subline: 'Smoked Rosemary Infusion', primary: '#291B1E', accent: '#C87D55', ink: '#F5EFE6' },
+  ],
+};
+
 export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: SharedDemoProps) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [category, setCategory] = useState<string>('All');
   const [dietary, setDietary] = useState<DietaryFilter>('all');
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
@@ -29,7 +99,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    window.scrollTo({top:0,behavior:'instant'});
     const ctx = gsap.context(() => {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       gsap.fromTo(
@@ -84,7 +154,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
       return;
     }
     setFormNotice(
-      'Demo verification complete. No real reservation was booked or saved—this concept template runs without a live booking backend. Copy the summary below or connect your client booking endpoint/WhatsApp.'
+      'Demo request reviewed. No booking was made. You can copy the summary below.'
     );
   };
 
@@ -103,126 +173,12 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
       ref={rootRef}
       className="min-h-screen bg-[#0B0908] pb-16 text-[#F5EFE6] selection:bg-[#C87D55] selection:text-[#0B0908]"
     >
-      {/* Navigation */}
-      <header className="sticky top-0 z-40 border-b border-[#F5EFE6]/10 bg-[#0B0908]/95">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-5 sm:px-8">
-          <a
-            href="#eo-top"
-            style={{ fontFamily: 'var(--font-serif)' }}
-            className="text-2xl font-semibold tracking-wide text-[#F5EFE6] whitespace-nowrap shrink-0"
-          >
-            {emberOakConfig.brand.name}
-          </a>
-
-          <nav
-            aria-label="Ember & Oak navigation"
-            className="hidden md:flex items-center gap-7 text-xs font-medium tracking-wider text-[#B8AEA2]"
-          >
-            <a href="#eo-story" className="hover:text-[#F5EFE6] whitespace-nowrap shrink-0">
-              Story
-            </a>
-            <a href="#eo-menu" className="hover:text-[#F5EFE6] whitespace-nowrap shrink-0">
-              Menu
-            </a>
-            <a href="#eo-gallery" className="hover:text-[#F5EFE6] whitespace-nowrap shrink-0">
-              Gallery
-            </a>
-            <a href="#eo-hours" className="hover:text-[#F5EFE6] whitespace-nowrap shrink-0">
-              Visit
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <a
-              href="#eo-reserve"
-              className="hidden sm:inline-flex min-h-[38px] items-center justify-center rounded-sm bg-[#C87D55] px-4 py-2 text-xs font-semibold text-[#0B0908] hover:bg-[#D9956F] transition-colors whitespace-nowrap shrink-0"
-            >
-              Reserve Table
-            </a>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-expanded={mobileMenuOpen}
-              aria-label="Toggle restaurant menu"
-              className="inline-flex md:hidden h-10 w-10 items-center justify-center border border-[#F5EFE6]/15 text-[#F5EFE6]"
-            >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-        </div>
-
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[#F5EFE6]/10 bg-[#0B0908] px-5 py-5">
-            <nav className="flex flex-col gap-3 text-sm">
-              {[
-                { label: 'Story', href: '#eo-story' },
-                { label: 'Menu', href: '#eo-menu' },
-                { label: 'Gallery', href: '#eo-gallery' },
-                { label: 'Visit & Hours', href: '#eo-hours' },
-                { label: 'Reserve a Table', href: '#eo-reserve' },
-              ].map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-1.5 text-[#E8DFD3] hover:text-[#C87D55]"
-                >
-                  {link.label}
-                </a>
-              ))}
-            </nav>
-          </div>
-        )}
-      </header>
-
-      {/* Full-Bleed Candlelit Hero */}
-      <section
-        id="eo-top"
-        className="relative flex min-h-[82svh] items-end overflow-hidden pb-16 pt-28 sm:pb-24"
-      >
-        <img
-          src={emberOakConfig.images.hero}
-          alt={emberOakConfig.gallery[0].alt}
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#0B0908] via-[#0B0908]/55 to-[#0B0908]/30"
-        />
-        <div className="relative mx-auto w-full max-w-7xl px-5 text-center sm:px-8">
-          <div className="text-xs font-medium tracking-[0.22em] text-[#D8C7B6] uppercase">
-            {emberOakConfig.brand.established} · Wood-Fired Dining
-          </div>
-          <h1
-            style={{ fontFamily: 'var(--font-serif)' }}
-            className="mx-auto mt-5 max-w-4xl text-[clamp(3rem,6.5vw,5.4rem)] font-medium leading-[0.98] tracking-[-0.01em] text-[#F5EFE6]"
-          >
-            Fire, craft, and the evening table.
-          </h1>
-          <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-[#D8CFC3] sm:text-base">
-            {emberOakConfig.brand.tagline} Seasonal Indian produce cooked gently over seasoned
-            oak embers in an intimate obsidian room.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <a
-              href="#eo-reserve"
-              className="inline-flex min-h-[46px] items-center justify-center rounded-sm bg-[#C87D55] px-7 py-3 text-xs font-semibold tracking-wide text-[#0B0908] hover:bg-[#D9956F] transition-colors whitespace-nowrap shrink-0"
-            >
-              Request Reservation
-            </a>
-            <a
-              href="#eo-menu"
-              className="inline-flex min-h-[46px] items-center justify-center rounded-sm border border-[#F5EFE6]/30 px-7 py-3 text-xs font-medium tracking-wide text-[#F5EFE6] hover:border-[#C87D55] hover:text-[#C87D55] transition-colors whitespace-nowrap shrink-0"
-            >
-              Explore Evening Menu
-            </a>
-          </div>
-        </div>
-      </section>
+      <main>
+      {/* Spiral splash, scroll stage with 3D spoke tags, and 6-plate 3D stoneware carousel */}
+      <SpiralShowcaseExperience config={EMBER_OAK_SHOWCASE} />
 
       {/* Scroll-Driven Storytelling */}
-      <section id="eo-story" className="border-t border-[#F5EFE6]/10 py-24 sm:py-28">
+      <section id="eo-story" className="scroll-mt-36 border-t border-[#F5EFE6]/10 py-24 sm:py-28">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="eo-story-grid grid grid-cols-1 gap-10 md:grid-cols-3">
             {emberOakConfig.storyChapters.map((chapter) => (
@@ -278,7 +234,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
       {/* Interactive Dual-Filter Menu */}
       <section
         id="eo-menu"
-        className="border-t border-[#F5EFE6]/10 bg-[#110E0C] py-24 sm:py-28"
+        className="scroll-mt-36 border-t border-[#F5EFE6]/10 bg-[#110E0C] py-24 sm:py-28"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
@@ -322,7 +278,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
 
           {/* Category Tabs */}
           <div
-            role="tablist"
+            role="group"
             aria-label="Menu categories"
             className="mt-10 flex flex-wrap gap-6 border-b border-[#F5EFE6]/12 pb-3"
           >
@@ -330,8 +286,8 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
               <button
                 key={cat}
                 type="button"
-                role="tab"
-                aria-selected={category === cat}
+
+                aria-pressed={category === cat}
                 onClick={() => setCategory(cat)}
                 className={`relative pb-2 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   category === cat
@@ -396,7 +352,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
       </section>
 
       {/* Gallery */}
-      <section id="eo-gallery" className="border-t border-[#F5EFE6]/10 py-24 sm:py-28">
+      <section id="eo-gallery" className="scroll-mt-36 border-t border-[#F5EFE6]/10 py-24 sm:py-28">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <h2
@@ -435,7 +391,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
       {/* Reservation & Private Dining Enquiry */}
       <section
         id="eo-reserve"
-        className="border-t border-[#F5EFE6]/10 bg-[#14110F] py-24 sm:py-28"
+        className="scroll-mt-36 border-t border-[#F5EFE6]/10 bg-[#14110F] py-24 sm:py-28"
       >
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-5 sm:px-8 lg:grid-cols-12">
           <div id="eo-hours" className="lg:col-span-5">
@@ -449,9 +405,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
               Reserve your evening.
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-[#B8AEA2]">
-              Demonstration enquiry flow only—no live reservations are processed or stored here.
-              In production, connect directly to your WhatsApp business line or secure reservation
-              backend.
+              Try a reservation with sample details. Nothing is booked or stored.
             </p>
 
             <div className="mt-10 space-y-6 border-t border-[#F5EFE6]/12 pt-6 text-sm">
@@ -520,7 +474,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
                     placeholder="Your name"
-                    className="mt-1.5 w-full rounded-sm border border-[#F5EFE6]/15 bg-[#14110F] px-3.5 py-2.5 text-sm text-[#F5EFE6] placeholder:text-[#7A7065]"
+                    className="mt-1.5 w-full rounded-sm border border-[#F5EFE6]/15 bg-[#14110F] px-3.5 py-2.5 text-sm text-[#F5EFE6] placeholder:text-[#B4A99E]"
                   />
                 </div>
                 <div>
@@ -533,7 +487,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 98XXXXXXXX"
-                    className="mt-1.5 w-full rounded-sm border border-[#F5EFE6]/15 bg-[#14110F] px-3.5 py-2.5 text-sm text-[#F5EFE6] placeholder:text-[#7A7065]"
+                    className="mt-1.5 w-full rounded-sm border border-[#F5EFE6]/15 bg-[#14110F] px-3.5 py-2.5 text-sm text-[#F5EFE6] placeholder:text-[#B4A99E]"
                   />
                 </div>
                 <div>
@@ -542,7 +496,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
                   </label>
                   <input
                     id="eo-date"
-                    type="date"
+                    type="date" min={new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
                     className="mt-1.5 w-full rounded-sm border border-[#F5EFE6]/15 bg-[#14110F] px-3.5 py-2.5 text-sm text-[#F5EFE6]"
@@ -580,7 +534,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Allergies, seating preference, or celebration note..."
-                  className="mt-1.5 w-full rounded-sm border border-[#F5EFE6]/15 bg-[#14110F] px-3.5 py-2.5 text-sm text-[#F5EFE6] placeholder:text-[#7A7065]"
+                  className="mt-1.5 w-full rounded-sm border border-[#F5EFE6]/15 bg-[#14110F] px-3.5 py-2.5 text-sm text-[#F5EFE6] placeholder:text-[#B4A99E]"
                 />
               </div>
 
@@ -644,6 +598,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
         onChangeIndex={setLightboxIdx}
       />
 
+      </main>
       <DemoReturnBar
         templateName={emberOakConfig.brand.name}
         onBackToAgency={onBackToAgency}

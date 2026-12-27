@@ -1,12 +1,82 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Clock, Copy, MapPin, Menu, MessageSquare, X } from 'lucide-react';
+import { Check, Clock, Copy, MapPin, MessageSquare } from 'lucide-react';
 import { maisonLuxeConfig } from './configs/maisonLuxeConfig';
 import { DemoReturnBar } from './components/DemoReturnBar';
 import { GalleryLightbox } from './components/GalleryLightbox';
+import { SpiralShowcaseConfig, SpiralShowcaseExperience } from './components/SpiralShowcaseExperience';
 import { buildTemplateWhatsAppUrl, SharedDemoProps } from './types';
 
+const MAISON_LUXE_SHOWCASE: SpiralShowcaseConfig = {
+  id: 'ml',
+  modelKind: 'bottle',
+  brandTop: 'MAISON',
+  brandBottom: 'LUXE',
+  brandAriaLabel: 'Maison Luxe navigation',
+  navLinks: [
+    { label: 'Home', href: '#ml-top' },
+    { label: 'Services', href: '#ml-services' },
+    { label: 'Rituals', href: '#ml-showcase' },
+    { label: 'Stylists', href: '#ml-stylists' },
+    { label: 'Occasions', href: '#ml-occasions' },
+  ],
+  navCtaLabel: 'Book Visit',
+  navCtaHref: '#ml-book',
+  displayFont: '"Cormorant Garamond", Georgia, serif',
+  logoFont: '"Cormorant Garamond", Georgia, serif',
+  palette: {
+    bg: '#FAF6F0',
+    bgDim: '#EFE7DA',
+    ink: '#191715',
+    head: '#FAF6F0',
+    muted: '#61584E',
+    accent: '#B89154',
+    accentText: '#FAF6F0',
+    outlineStroke: 'rgba(217, 199, 167, 0.72)',
+    splashBg: '#191410',
+    splashVignette: 'rgba(0,0,0,0.42)',
+    splashDropTint: '#A67E44',
+    splashDropRim: 'rgba(250,242,226,0.85)',
+    splashBands: ['#6E5128', '#B89154', '#DFC597', 'rgba(255,250,240,0.94)'],
+    splashDropBlob: '#D9C7A7',
+    orbitCore: 0xfffaf0,
+    orbitMid: 0xd9c091,
+    orbitOuter: 0xb89154,
+    ribBg: 'rgba(25, 23, 21, 0.94)',
+    ribText: '#FAF6F0',
+    ribSheen: 'rgba(217, 199, 167, 0.65)',
+    scrimCss:
+      'radial-gradient(ellipse 68% 62% at 38% 52%, rgba(25,20,16,0.12) 0%, rgba(25,20,16,0.68) 100%), linear-gradient(to bottom, rgba(25,20,16,0.62) 0%, rgba(25,20,16,0.14) 38%, rgba(25,20,16,0.78) 100%)',
+    keyLightHex: 0xfff7e8,
+    rimLightHex: 0xd9c7a7,
+    exposureFrom: 0.76,
+    exposureTo: 1.05,
+  },
+  images: {
+    primary: maisonLuxeConfig.images.hero,
+    primaryAlt: maisonLuxeConfig.gallery[0].alt,
+    secondary: maisonLuxeConfig.images.ritual,
+    secondaryAlt: maisonLuxeConfig.gallery[1].alt,
+  },
+  headlineLine1: 'BEAUTY, IN',
+  headlineLine2: 'detail.',
+  specLine: 'HAIR · SKIN · GROOMING',
+  outlineWord: 'LUXE',
+  scrollCue: 'Scroll to unwind ↓',
+  stageCtaLabel: 'Request Appointment',
+  stageCtaHref: '#ml-book',
+  ribTags: ['BOTANICAL CARE', 'PRECISION CUT', 'BRASS & IVORY', 'QUIET STUDIO'],
+  defaultIndex: 2,
+  items: [
+    { name: 'Haircare', badge: '60 MIN', notes: 'Haircare · Cut / Balayage', subline: 'Signature Cut & Gloss', primary: '#8D673A', accent: '#C9A86A', ink: '#191715' },
+    { name: 'Grooming', badge: '45 MIN', notes: 'Grooming · Fade / Towel', subline: 'Tailored Cut & Beard', primary: '#4D4237', accent: '#B89154', ink: '#FAF6F0' },
+    { name: 'Botanical Spa', badge: '45 MIN', notes: 'Scalp Spa · Steam / Gloss', subline: 'Restorative Oil Ritual', primary: '#7A542A', accent: '#D4B47C', ink: '#191715' },
+    { name: 'Skincare', badge: '60 MIN', notes: 'Skincare · Barrier / Calm', subline: 'Hydrating Lymphatic Facial', primary: '#8F7B64', accent: '#C9A86A', ink: '#191715' },
+    { name: 'Styling', badge: '40 MIN', notes: 'Styling · Volume / Finish', subline: 'Soft Movement Blow-Dry', primary: '#634A32', accent: '#D9C7A7', ink: '#FAF6F0' },
+    { name: 'Bridal', badge: '120 MIN', notes: 'Bridal · Trial / Atelier', subline: 'Consultation & Complete Look', primary: '#563C28', accent: '#DFC597', ink: '#FAF6F0' },
+  ],
+};
+
 export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: SharedDemoProps) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [category, setCategory] = useState<string>('All');
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
@@ -20,7 +90,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    window.scrollTo({top:0,behavior:'instant'});
   }, []);
 
   const filteredServices = useMemo(
@@ -50,7 +120,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
       return;
     }
     setNotice(
-      'Demo validation complete. No real salon appointment was booked—configure your real booking endpoint or WhatsApp line for client launch.'
+      'Demo request reviewed. No booking was made. You can copy the summary below.'
     );
   };
 
@@ -66,126 +136,14 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
 
   return (
     <div className="min-h-screen bg-[#FAF6F0] pb-16 text-[#191715] selection:bg-[#D9C7A7] selection:text-[#191715]">
-      {/* Navigation */}
-      <header className="sticky top-0 z-40 border-b border-[#191715]/12 bg-[#FAF6F0]/95">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-5 sm:px-8">
-          <a
-            href="#ml-top"
-            style={{ fontFamily: 'var(--font-serif)' }}
-            className="text-2xl font-semibold tracking-wide text-[#191715] whitespace-nowrap shrink-0"
-          >
-            {maisonLuxeConfig.brand.name}
-          </a>
-
-          <nav
-            aria-label="Maison Luxe navigation"
-            className="hidden md:flex items-center gap-7 text-xs font-medium tracking-widest uppercase text-[#61584E]"
-          >
-            <a href="#ml-services" className="hover:text-[#191715] whitespace-nowrap shrink-0">
-              Services
-            </a>
-            <a href="#ml-stylists" className="hover:text-[#191715] whitespace-nowrap shrink-0">
-              Stylists
-            </a>
-            <a href="#ml-occasions" className="hover:text-[#191715] whitespace-nowrap shrink-0">
-              Occasions
-            </a>
-            <a href="#ml-gallery" className="hover:text-[#191715] whitespace-nowrap shrink-0">
-              Gallery
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <a
-              href="#ml-book"
-              className="hidden sm:inline-flex min-h-[38px] items-center justify-center bg-[#191715] px-5 py-2 text-xs font-medium tracking-wide text-[#FAF6F0] hover:bg-[#3A342E] transition-colors whitespace-nowrap shrink-0"
-            >
-              Book Visit
-            </a>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-expanded={mobileMenuOpen}
-              aria-label="Toggle salon menu"
-              className="inline-flex md:hidden h-10 w-10 items-center justify-center border border-[#191715]/20 text-[#191715]"
-            >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-        </div>
-
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[#191715]/12 bg-[#FAF6F0] px-5 py-4">
-            <nav className="flex flex-col gap-2 text-sm">
-              {[
-                { label: 'Services & Pricing', href: '#ml-services' },
-                { label: 'Stylists', href: '#ml-stylists' },
-                { label: 'Bridal & Occasions', href: '#ml-occasions' },
-                { label: 'Gallery', href: '#ml-gallery' },
-                { label: 'Book Appointment', href: '#ml-book' },
-              ].map((l) => (
-                <a
-                  key={l.href}
-                  href={l.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-2 border-b border-[#191715]/10"
-                >
-                  {l.label}
-                </a>
-              ))}
-            </nav>
-          </div>
-        )}
-      </header>
-
-      {/* Editorial Split Hero */}
-      <section id="ml-top" className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-20">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
-          <div className="lg:col-span-5">
-            <div className="text-xs font-medium tracking-[0.2em] uppercase text-[#61584E]">
-              {maisonLuxeConfig.brand.subtitle}
-            </div>
-            <h1
-              style={{ fontFamily: 'var(--font-serif)' }}
-              className="mt-5 text-[clamp(3rem,5.2vw,4.8rem)] font-medium leading-[1.02] tracking-[-0.015em] text-[#191715]"
-            >
-              Quiet luxury, tailored to you.
-            </h1>
-            <p className="mt-5 max-w-md text-sm leading-[1.78] text-[#534B42] sm:text-base">
-              {maisonLuxeConfig.brand.tagline} An unhurried unisex studio devoted to precision hair
-              design, thoughtful grooming, and restorative skin care.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a
-                href="#ml-book"
-                className="inline-flex min-h-[46px] items-center justify-center bg-[#191715] px-7 py-3 text-xs font-medium tracking-wider uppercase text-[#FAF6F0] hover:bg-[#3A342E] transition-colors"
-              >
-                Request Appointment
-              </a>
-              <a
-                href="#ml-services"
-                className="inline-flex min-h-[46px] items-center justify-center border border-[#191715]/25 px-7 py-3 text-xs font-medium tracking-wider uppercase text-[#191715] hover:border-[#191715] transition-colors"
-              >
-                Service Menu
-              </a>
-            </div>
-          </div>
-
-          <div className="overflow-hidden rounded-sm lg:col-span-7">
-            <img
-              src={maisonLuxeConfig.images.hero}
-              alt={maisonLuxeConfig.gallery[0].alt}
-              referrerPolicy="no-referrer"
-              className="aspect-[16/10] w-full object-cover"
-            />
-          </div>
-        </div>
-      </section>
+      <main>
+      {/* Spiral splash, scroll stage with 3D spoke tags, and 6-ritual 3D bottle carousel */}
+      <SpiralShowcaseExperience config={MAISON_LUXE_SHOWCASE} />
 
       {/* Unisex Service Catalogue */}
       <section
         id="ml-services"
-        className="border-t border-[#191715]/12 bg-[#F1EAE0] py-24"
+        className="scroll-mt-36 border-t border-[#191715]/12 bg-[#F1EAE0] py-24"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
@@ -247,7 +205,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
       </section>
 
       {/* Stylists & Membership */}
-      <section id="ml-stylists" className="border-t border-[#191715]/12 py-24">
+      <section id="ml-stylists" className="scroll-mt-36 border-t border-[#191715]/12 py-24">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-5 sm:px-8 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <div className="text-xs font-medium tracking-[0.2em] uppercase text-[#61584E]">
@@ -310,7 +268,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
       {/* Bridal & Occasion Packages + Gallery */}
       <section
         id="ml-occasions"
-        className="border-t border-[#191715]/12 bg-[#F1EAE0] py-24"
+        className="scroll-mt-36 border-t border-[#191715]/12 bg-[#F1EAE0] py-24"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <h2
@@ -370,7 +328,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
       </section>
 
       {/* Appointment Enquiry */}
-      <section id="ml-book" className="border-t border-[#191715]/12 py-24">
+      <section id="ml-book" className="scroll-mt-36 border-t border-[#191715]/12 py-24">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-5 sm:px-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <h2
@@ -380,8 +338,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
               Book your visit.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#534B42]">
-              Demonstration request flow—no live appointment is saved here. Production salon sites
-              can link to WhatsApp or a secure scheduling backend.
+              Try an appointment with sample details. Nothing is booked or stored.
             </p>
             <div className="mt-8 space-y-4 text-sm text-[#3F3932]">
               <div className="flex items-start gap-3">
@@ -476,7 +433,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
                 </label>
                 <input
                   id="ml-date"
-                  type="date"
+                  type="date" min={new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}
                   value={preferredDate}
                   onChange={(e) => setPreferredDate(e.target.value)}
                   className="mt-1.5 w-full border border-[#191715]/20 bg-[#FAF6F0] px-3.5 py-2.5 text-sm text-[#191715]"
@@ -531,6 +488,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
         onChangeIndex={setLightboxIdx}
       />
 
+      </main>
       <DemoReturnBar
         templateName={maisonLuxeConfig.brand.name}
         onBackToAgency={onBackToAgency}

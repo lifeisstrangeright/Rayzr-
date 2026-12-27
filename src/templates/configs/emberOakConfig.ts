@@ -38,7 +38,7 @@ export const emberOakConfig = {
     email: '',
     whatsappNumber: '',
     phoneDisplay: '',
-    address: 'Sample Location · Configure your restaurant address',
+    address: 'Fictional location · Demo only',
     mapsUrl: '',
     enquiryEndpoint: '',
   } satisfies TemplateContactConfig,
@@ -52,17 +52,17 @@ export const emberOakConfig = {
     { day: 'Monday', time: 'Closed for prep & curing' },
   ],
   images: {
-    hero: '/src/assets/images/ember_oak_restaurant_1798324255283.jpg',
-    signatureDish: '/src/assets/images/ember_oak_dish_1798324701502.jpg',
+    hero: '/art/ember_oak_restaurant.webp',
+    signatureDish: '/art/ember_oak_dish.webp',
   },
   gallery: [
     {
-      src: '/src/assets/images/ember_oak_restaurant_1798324255283.jpg',
+      src: '/art/ember_oak_restaurant.webp',
       alt: 'Candlelit charred oak dining table inside Ember & Oak',
       caption: 'Main Dining Room · Evening Candlelight (Concept Image)',
     },
     {
-      src: '/src/assets/images/ember_oak_dish_1798324701502.jpg',
+      src: '/art/ember_oak_dish.webp',
       alt: 'Wood-fired octopus with heirloom tomatoes and copper cutlery',
       caption: 'Charred Coastal Plate · Matte Stoneware Presentation (Concept Image)',
     },

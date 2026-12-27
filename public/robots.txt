@@ -1,5 +1,2 @@
 User-agent: *
 Allow: /
-
-# Replace with your live domain sitemap URL before launch
-# Sitemap: https://your-domain.com/sitemap.xml

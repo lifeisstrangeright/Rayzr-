@@ -1,24 +1,16 @@
+import { Navbar, Hero, Work, Offer, Studio, Footer } from './Studio';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { ContactSection } from './components/ContactSection';
-import { FaqSection } from './components/FaqSection';
-import { FloatingWhatsApp } from './components/FloatingWhatsApp';
-import { Footer } from './components/Footer';
-import { HeroSection } from './components/HeroSection';
-import { IndustryShowcase } from './components/IndustryShowcase';
-import { Navbar } from './components/Navbar';
-import { PortfolioSection } from './components/PortfolioSection';
-import { PricingSection } from './components/PricingSection';
 import { QuoteCalculator, QuoteEstimatePayload } from './components/QuoteCalculator';
-import { ServicesSection } from './components/ServicesSection';
-import { WhyProcessFounder } from './components/WhyProcessFounder';
 import { IndustryId, PackageId } from './config/siteConfig';
 
 const EmberOakTemplate = lazy(() => import('./templates/EmberOakTemplate'));
 const DailyGrindTemplate = lazy(() => import('./templates/DailyGrindTemplate'));
 const IronDistrictTemplate = lazy(() => import('./templates/IronDistrictTemplate'));
 const MaisonLuxeTemplate = lazy(() => import('./templates/MaisonLuxeTemplate'));
+const BrewCrmTemplate = lazy(() => import('./templates/BrewCrmTemplate'));
 
-type DemoSlug = 'ember-and-oak' | 'the-daily-grind' | 'iron-district' | 'maison-luxe';
+type DemoSlug = 'ember-and-oak' | 'the-daily-grind' | 'iron-district' | 'maison-luxe' | 'brewcrm';
 
 const DEMO_META: Record<DemoSlug, { title: string; industry: IndustryId }> = {
   'ember-and-oak': {
@@ -26,7 +18,7 @@ const DEMO_META: Record<DemoSlug, { title: string; industry: IndustryId }> = {
     industry: 'restaurants',
   },
   'the-daily-grind': {
-    title: 'The Daily Grind — Concept Demo | Rayzr Digital',
+    title: 'Silksong Cafe — Concept Demo | Rayzr Digital',
     industry: 'cafes',
   },
   'iron-district': {
@@ -37,12 +29,16 @@ const DEMO_META: Record<DemoSlug, { title: string; industry: IndustryId }> = {
     title: 'Maison Luxe — Concept Demo | Rayzr Digital',
     industry: 'salons',
   },
+  brewcrm: {
+    title: 'BrewCRM — Interactive Concept Demo | Rayzr Digital',
+    industry: 'cafes',
+  },
 };
 
 const AGENCY_TITLE = 'Rayzr Digital – Design Beyond Ordinary';
 
 function parseDemoRoute(hash: string): DemoSlug | null {
-  const match = hash.match(/^#\/demo\/(ember-and-oak|the-daily-grind|iron-district|maison-luxe)$/);
+  const match = hash.match(/^#\/demo\/(ember-and-oak|the-daily-grind|iron-district|maison-luxe|brewcrm)$/);
   return match ? (match[1] as DemoSlug) : null;
 }
 
@@ -50,15 +46,25 @@ export default function App() {
   const [activeDemo, setActiveDemo] = useState<DemoSlug | null>(() =>
     typeof window !== 'undefined' ? parseDemoRoute(window.location.hash) : null
   );
+  const [selection,refresh]=useState(0);
   const [selectedIndustry, setSelectedIndustry] = useState<IndustryId | ''>('');
   const [selectedPackage, setSelectedPackage] = useState<PackageId | ''>('');
   const [quotePayload, setQuotePayload] = useState<QuoteEstimatePayload | null>(null);
 
   useEffect(() => {
     const syncHash = () => setActiveDemo(parseDemoRoute(window.location.hash));
+    function section(event: MouseEvent) {
+      if(!activeDemo || !(event.target instanceof Element)) return;
+      const hash = event.target.closest('a')?.hash;
+      if(!hash?.match(/^#(eo|dg|id|ml)-/)) return;
+      event.preventDefault();
+      const el=document.getElementById(hash.slice(1));
+      if(el){ el.tabIndex=-1; el.focus({preventScroll:true}); el.scrollIntoView() }
+    }
+    document.addEventListener('click',section);
     window.addEventListener('hashchange', syncHash);
-    return () => window.removeEventListener('hashchange', syncHash);
-  }, []);
+    return () => {document.removeEventListener('click',section); window.removeEventListener('hashchange', syncHash)};
+  }, [activeDemo]);
 
   // Keep fictional demo routes excluded from search indexing while preserving agency SEO
   useEffect(() => {
@@ -75,7 +81,7 @@ export default function App() {
   const scrollToContact = () => {
     window.setTimeout(() => {
       const el = document.getElementById('contact');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
+      if (el) {el.focus({preventScroll:true}); el.scrollIntoView()}
     }, 60);
   };
 
@@ -84,29 +90,29 @@ export default function App() {
     setActiveDemo(null);
     window.setTimeout(() => {
       const el = document.getElementById('work');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
+      if (el) {el.focus({preventScroll:true}); el.scrollIntoView()}
     }, 60);
   };
 
   const handleGetSimilarFromDemo = (industry: IndustryId) => {
-    setSelectedIndustry(industry);
+    refresh(n=>n+1);setSelectedPackage('');setQuotePayload(null); setSelectedIndustry(industry);
     window.location.hash = '#contact';
     setActiveDemo(null);
     scrollToContact();
   };
 
   const handleSelectIndustry = (industry: IndustryId) => {
-    setSelectedIndustry(industry);
+    refresh(n=>n+1);setSelectedPackage('');setQuotePayload(null); setSelectedIndustry(industry);
     scrollToContact();
   };
 
   const handleSelectPackage = (pkg: PackageId) => {
-    setSelectedPackage(pkg);
+    refresh(n=>n+1);setSelectedIndustry('');setQuotePayload(null); setSelectedPackage(pkg);
     scrollToContact();
   };
 
   const handleApplyQuote = (quote: QuoteEstimatePayload) => {
-    setQuotePayload(quote);
+    setSelectedPackage('');setSelectedIndustry('');setQuotePayload(quote);
     scrollToContact();
   };
 
@@ -128,30 +134,30 @@ export default function App() {
         {activeDemo === 'the-daily-grind' && <DailyGrindTemplate {...demoProps} />}
         {activeDemo === 'iron-district' && <IronDistrictTemplate {...demoProps} />}
         {activeDemo === 'maison-luxe' && <MaisonLuxeTemplate {...demoProps} />}
+        {activeDemo === 'brewcrm' && <BrewCrmTemplate {...demoProps} />}
       </Suspense>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#08080A] text-[#F5F4F0]">
+    <div className="agency" id="top">
+      <a className="skip" href="#content">Skip to content</a>
       <Navbar />
-      <main>
-        <HeroSection />
-        <IndustryShowcase onSelectIndustryEnquiry={handleSelectIndustry} />
-        <PortfolioSection onEnquireSimilar={handleSelectIndustry} />
-        <ServicesSection />
-        <PricingSection onSelectPackage={handleSelectPackage} />
+      <main id="content">
+        <Hero />
+        <Work choose={handleSelectIndustry} />
+        <Offer choose={handleSelectPackage} />
         <QuoteCalculator onApplyToContact={handleApplyQuote} />
-        <WhyProcessFounder />
-        <FaqSection />
+        <Studio />
         <ContactSection
+          selection={selection}
           preselectedIndustry={selectedIndustry}
           preselectedPackage={selectedPackage}
           quotePayload={quotePayload}
         />
       </main>
       <Footer />
-      <FloatingWhatsApp />
+
     </div>
   );
 }

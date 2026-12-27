@@ -1,67 +1,45 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useRef} from 'react'
 import './dessert.css'
 
-export default function Dessert({book,back,name}:{book?:()=>void,back:()=>void,name:string}){
- const ref=useRef<HTMLElement>(null),host=useRef<HTMLDivElement>(null)
- const [active,activate]=useState(false)
- const [chapter,setChapter]=useState(0)
+const clamp=(n:number)=>Math.min(1,Math.max(0,n))
+export default function Dessert({book}:{book:()=>void}){
+ const ref=useRef<HTMLElement>(null)
  useEffect(()=>{
-  const el=ref.current!,frame=el.firstElementChild as HTMLElement,view=host.current!
+  const section=ref.current!, stage=section.firstElementChild as HTMLElement
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  let scene:ReturnType<typeof import('./JamunScene').build>|undefined
-  let ticket=0,raf=0,lean=0,closed=false
+  let frame=0
   function paint(){
-   raf=0
-   if(!scene)return
-   const rect=el.getBoundingClientRect()
-   if(rect.bottom<0||rect.top>innerHeight)return
-   const p=Math.min(1,Math.max(0,-rect.top/Math.max(1,rect.height-frame.clientHeight)))
-   const cream=Math.max(0,Math.min(1,(p-.16)*8,(.78-p)*8))
-   frame.style.setProperty('--cream',String(cream))
-   frame.toggleAttribute('data-light',cream>.43)
-   frame.style.setProperty('--s',String(p))
-   setChapter(p<.23?0:p<.64?1:2)
-   scene.draw(p,lean)
+   frame=0
+   const rect=section.getBoundingClientRect()
+   const p=reduced.matches?1:clamp(-rect.top/Math.max(1,rect.height-stage.offsetHeight))
+   const set=(key:string,value:number)=>stage.style.setProperty('--'+key,String(value))
+   set('pour',clamp(p*3.6)-clamp((p-.52)*4))
+   set('drain',clamp((p-.52)*4))
+   set('cream',clamp((p-.08)*5)-clamp((p-.56)*4))
+   set('burst',1-Math.pow(1-clamp((p-.26)*1.8),2))
+   set('reveal',clamp((p-.59)*4))
+   set('progress',p)
   }
-  function update(){if(!raf)raf=requestAnimationFrame(paint)}
-  function pointer(e:PointerEvent){if(e.pointerType==='mouse'){lean=e.clientX/innerWidth-.5;update()}}
-  function fallback(){scene?.destroy();scene=undefined;activate(false);setChapter(0);frame.style.setProperty('--cream','0');frame.removeAttribute('data-light')}
-  async function start(){
-   const id=++ticket
-   if(reduced.matches){fallback();return}
-   try{
-    const mod=await import('./JamunScene')
-    if(closed||id!==ticket)return
-    scene=mod.build(view);activate(true);update()
-   }catch{if(!closed)fallback()}
-  }
-  const observer=new ResizeObserver(update);observer.observe(el)
-  start()
-  frame.addEventListener('pointermove',pointer)
-  view.addEventListener('webglcontextlost',fallback,true)
-  window.addEventListener('scroll',update,{passive:true})
-  reduced.addEventListener('change',start)
-  return ()=>{closed=true;cancelAnimationFrame(raf);scene?.destroy();observer.disconnect();frame.removeEventListener('pointermove',pointer);view.removeEventListener('webglcontextlost',fallback,true);window.removeEventListener('scroll',update);reduced.removeEventListener('change',start)}
+  function schedule(){if(!frame)frame=requestAnimationFrame(paint)}
+  paint()
+  window.addEventListener('scroll',schedule,{passive:true})
+  window.addEventListener('resize',schedule)
+  reduced.addEventListener('change',schedule)
+  return ()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);reduced.removeEventListener('change',schedule)}
  },[])
- function jump(id:string){
-  const target=document.getElementById(id)
-  target?.focus({preventScroll:true})
-  target?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
- }
- const titles=[['Gulab','jamun.'],['Slow','pour.'],['Soft at','heart.']]
- return <section className={'ct-dessert'+(active?' live':'')} ref={ref}>
- <div className="ct-frame">
- <header><button className="ct-brand" onClick={back} aria-label="Back to Rayzr Studio">{name}</button>
- <button onClick={()=>jump('selection')}>Menu</button><button className="ct-story" onClick={()=>jump('story')}>Our story</button><button onClick={()=>jump('hours')}>Hours</button>
- {book&&<button className="ct-book" onClick={book}>Reserve ↗</button>}</header>
- <div className="ct-object" ref={host} role="img" aria-label="Gulab jamun with pistachios and cardamom syrup in a copper bowl">
- {!active&&<img src="/art/jamun.webp" alt=""/>}</div>
- <div className="ct-title">
- <small>Park Street · Kolkata &nbsp; / &nbsp; House dessert</small>
- <h1 key={chapter}>{titles[chapter][0]}<br/><em>{titles[chapter][1]}</em></h1>
- <p>{['A Kolkata favourite, served warm in a copper bowl.','A ribbon of golden syrup, fragrant with cardamom.','A tender centre beneath a caramelised crust, finished with pistachios.'][chapter]}</p>
- <button onClick={()=>jump('selection')}>Explore the menu ↘</button>
- </div>
- <div className="ct-foot"><button onClick={back}>← Rayzr Studio</button><span>{active&&chapter<2?'↓ Scroll to savour':'Gulab jamun · ₹155'}</span><span>0{chapter+1} — 03</span></div>
+ return <section ref={ref} className="sweet"><div className="sweet-stage">
+  <div className="sweet-intro" aria-hidden="true"><small>From the sweet kitchen</small>One last<br/><em>pour.</em></div>
+  <div className="sweet-copy"><small>House dessert · ₹155</small><h2>Gulab<br/><em>jamun.</em></h2><p>Served warm in cardamom syrup with a scattering of pistachios.</p>
+  <button className="v-btn" onClick={book} onFocus={()=>{const node=ref.current!;if(!matchMedia('(prefers-reduced-motion: reduce)').matches) window.scrollTo({top:scrollY+node.getBoundingClientRect().top+node.offsetHeight-node.firstElementChild!.clientHeight,behavior:'instant'})}}>Reserve a table ↗</button></div>
+  <svg width="0" height="0" aria-hidden="true"><defs><clipPath id="bowl-edge" clipPathUnits="objectBoundingBox"><path d="M.33 .16 Q.39 0 .49 .005 Q.61 0 .66 .16 C.86 .19 .99 .31 .95 .46 Q.87 .76 .70 .85 Q.79 .99 .5 1 Q.21 .99 .30 .85 Q.13 .76 .05 .46 Q-.03 .24 .33 .16Z"/></clipPath></defs></svg>
+  <div className="sweet-dish">
+   <img loading="lazy" src="/art/jamun.webp" alt="Gulab jamun with pistachios in a copper bowl"/>
+   <div className="sweet-syrup" aria-hidden="true"/>
+   <div className="sweet-nuts" aria-hidden="true">{Array.from({length:22},(_,i)=>{
+    const a=i*2.4,r=28+i%5*7
+    return <i key={i} style={{transform:'translate(-50%,-50%) translate(calc(var(--burst) * '+Math.cos(a)*r+'cqw),calc(var(--burst) * '+(Math.sin(a)*r*.7-20)+'cqw + var(--progress) * var(--progress) * 24cqw)) rotate(calc(var(--burst) * '+i*47+'deg))'}}/>
+   })}</div>
+  </div>
+  <div className="sweet-line" aria-hidden="true"/>
  </div></section>
 }

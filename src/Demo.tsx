@@ -28,7 +28,7 @@ export default function Demo({slug,onBackToAgency,onGetSimilar}:{slug:Slug,onBac
  },[slug])
  useEffect(()=>()=>{if(logo)URL.revokeObjectURL(logo)},[logo])
  const primary=()=>open(shop?'Bag':'Plan a visit')
- return <main><Velluto tour={gym?<ClubTour name={name} back={onBackToAgency} selected={zones} change={setZones} book={hide.length===items.length?undefined:()=>{S(items.findIndex((_,i)=>!hide.includes(i)));primary()}}/>:null} {...{slug,name,line,category,accent,logo,hide,open,count,tab,diet}} setTab={T} setDiet={D} choose={i=>{S(i);primary()}} back={onBackToAgency} quote={onGetSimilar}>
+ return <main><Velluto tour={gym?<ClubTour selected={zones} change={setZones} book={hide.length===items.length?undefined:()=>{S(items.findIndex((_,i)=>!hide.includes(i)));primary()}}/>:null} {...{slug,name,line,category,accent,logo,hide,open,count,tab,diet}} setTab={T} setDiet={D} choose={i=>{S(i);primary()}} back={onBackToAgency} quote={onGetSimilar}>
  {shop&&<Suspense fallback="Opening shop..."><Shop {...{panel,open,index,hide}} select={S} count={B}/></Suspense>}
  </Velluto><div className={'concept '+slug} style={{'--accent':cafe?'#613d23':salon?'#83483d':shop?'#703e2c':accent} as CSSProperties}>
  <dialog ref={dialog} aria-label={panel||'Preview'} onCancel={()=>P('')} onClick={e=>{if(e.target===dialog.current)P('')}}>

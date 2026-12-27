@@ -1,0 +1,6 @@
+{
+  "name": "Rayzr Digital",
+  "description": "Design Beyond Ordinary. Premium, high-performance websites for restaurants, cafés, gyms, and salons in India, starting at ₹2,999.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -99,9 +99,9 @@ export const siteConfig = {
    * No placeholder phone numbers or fake emails are used by default.
    */
   contact: {
-    email: '',
-    whatsappNumber: '',
-    phoneDisplay: '',
+    email: 'brewcrmsupport@gmail.com',
+    whatsappNumber: '919123361768',
+    phoneDisplay: '+91 9123361768',
     enquiryEndpoint: '',
     location: 'India',
   } satisfies SiteContactConfig,
@@ -113,10 +113,11 @@ export const siteConfig = {
   ],
 
   navLinks: [
-    { label: 'Industries', href: '#industries' },
+
     { label: 'Work', href: '#work' },
     { label: 'Services', href: '#services' },
     { label: 'Pricing', href: '#pricing' },
+    { label: 'Estimate', href: '#calculator' },
     { label: 'FAQ', href: '#faq' },
   ],
 
@@ -146,7 +147,7 @@ export const siteConfig = {
         accentText: '#140F0B',
         border: 'rgba(245, 239, 231, 0.12)',
       },
-      image: '/src/assets/images/ember_oak_restaurant_1798324255283.jpg',
+      image: '/art/ember_oak_restaurant.webp',
       imageAlt: 'Candlelit wood-fired fine dining table inside Ember & Oak concept restaurant',
       features: [
         'Luxury dark editorial design',
@@ -197,7 +198,7 @@ export const siteConfig = {
         accentText: '#10211A',
         border: 'rgba(244, 239, 228, 0.14)',
       },
-      image: '/src/assets/images/daily_grind_cafe_1798324257247.jpg',
+      image: '/art/daily_grind_cafe.webp',
       imageAlt: 'Forest green fluted café bar and marble counter with ceramic latte cup',
       features: [
         'Forest green and cream aesthetic',
@@ -248,7 +249,7 @@ export const siteConfig = {
         accentText: '#0E0F12',
         border: 'rgba(242, 244, 247, 0.13)',
       },
-      image: '/src/assets/images/iron_district_gym_1798324258366.jpg',
+      image: '/art/iron_district_gym.webp',
       imageAlt: 'Raw concrete luxury gym interior with matte black racks and natural skylight beams',
       features: [
         'Bold industrial typography',
@@ -299,7 +300,7 @@ export const siteConfig = {
         accentText: '#F4EFE6',
         border: 'rgba(22, 20, 18, 0.14)',
       },
-      image: '/src/assets/images/maison_luxe_salon_1798324258330.jpg',
+      image: '/art/maison_luxe_salon.webp',
       imageAlt: 'Champagne brass arched mirrors and ivory travertine counters inside Maison Luxe concept salon',
       features: [
         'Champagne, ivory and black aesthetic',
@@ -345,7 +346,7 @@ export const siteConfig = {
       statusLabel: 'Concept Website · Not a client project',
       isConcept: true,
       demoUrl: '',
-      image: '/src/assets/images/ember_oak_restaurant_1798324255283.jpg',
+      image: '/art/ember_oak_restaurant.webp',
       imageAlt: 'Ember & Oak concept restaurant dining atmosphere',
       description:
         'A dark editorial restaurant website concept demonstrating how independent dining rooms can present seasonal tasting menus, dining photography, table enquiries, and WhatsApp orders clearly.',
@@ -385,7 +386,7 @@ export const siteConfig = {
       statusLabel: 'Concept Website · Not a client project',
       isConcept: true,
       demoUrl: '',
-      image: '/src/assets/images/daily_grind_cafe_1798324257247.jpg',
+      image: '/art/daily_grind_cafe.webp',
       imageAlt: 'The Daily Grind concept café interior',
       description:
         'A calm forest-green and cream concept for speciality coffee roasters and independent cafés, highlighting digital menus, community cupping events, seasonal offers, and optional BrewCRM readiness.',
@@ -425,7 +426,7 @@ export const siteConfig = {
       statusLabel: 'Concept Website · Not a client project',
       isConcept: true,
       demoUrl: '',
-      image: '/src/assets/images/iron_district_gym_1798324258366.jpg',
+      image: '/art/iron_district_gym.webp',
       imageAlt: 'Iron District brutalist luxury gym concept',
       description:
         'An architectural, high-contrast gym website concept designed to remove friction from membership discovery, showcase training schedules and coaches, and capture free trial enquiries.',
@@ -465,7 +466,7 @@ export const siteConfig = {
       statusLabel: 'Concept Website · Not a client project',
       isConcept: true,
       demoUrl: '',
-      image: '/src/assets/images/maison_luxe_salon_1798324258330.jpg',
+      image: '/art/maison_luxe_salon.webp',
       imageAlt: 'Maison Luxe champagne and ivory salon concept',
       description:
         'An ivory, champagne, and obsidian editorial concept created for hair studios and beauty salons, balancing refined visual photography with clear pricing and straightforward appointment booking.',
@@ -503,7 +504,7 @@ export const siteConfig = {
     title: 'BrewCRM',
     label: 'Founder-Built Software Case Study',
     creator: 'Created by Sankalpa Chattopadhyay',
-    image: '/src/assets/images/brewcrm_espresso_bar_1798324258900.jpg',
+    image: '/art/brewcrm_espresso_bar.webp',
     imageAlt: 'Specialty coffee bar counter representing BrewCRM independent software project',
     summary:
       'BrewCRM is a separate café-focused software project created by Sankalpa Chattopadhyay to help independent cafés move beyond disconnected spreadsheets and manual tracking. This agency website operates independently from BrewCRM production infrastructure.',
@@ -825,5 +826,5 @@ export function buildWhatsAppUrl(message: string): string | null {
 export function buildMailtoUrl(subject: string, body: string): string | null {
   const email = siteConfig.contact.email.trim();
   if (!email) return null;
-  return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }

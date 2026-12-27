@@ -29,7 +29,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    window.scrollTo({top:0,behavior:'instant'});
     const ctx = gsap.context(() => {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       gsap.fromTo(
@@ -84,7 +84,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
       return;
     }
     setFormNotice(
-      'Demo verification complete. No real reservation was booked or saved—this concept template runs without a live booking backend. Copy the summary below or connect your client booking endpoint/WhatsApp.'
+      'Demo request reviewed. No booking was made. You can copy the summary below.'
     );
   };
 
@@ -104,7 +104,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
       className="min-h-screen bg-[#0B0908] pb-16 text-[#F5EFE6] selection:bg-[#C87D55] selection:text-[#0B0908]"
     >
       {/* Navigation */}
-      <header className="sticky top-0 z-40 border-b border-[#F5EFE6]/10 bg-[#0B0908]/95">
+      <header onKeyDown={e=>{if(e.key==='Escape'){setMobileMenuOpen(false);e.currentTarget.querySelector<HTMLButtonElement>('button[aria-expanded]')?.focus()}}} className="sticky top-0 z-40 border-b border-[#F5EFE6]/10 bg-[#0B0908]/95">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-5 sm:px-8">
           <a
             href="#eo-top"
@@ -174,6 +174,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
           </div>
         )}
       </header>
+      <main>
 
       {/* Full-Bleed Candlelit Hero */}
       <section
@@ -198,18 +199,17 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
             style={{ fontFamily: 'var(--font-serif)' }}
             className="mx-auto mt-5 max-w-4xl text-[clamp(3rem,6.5vw,5.4rem)] font-medium leading-[0.98] tracking-[-0.01em] text-[#F5EFE6]"
           >
-            Fire, craft, and the evening table.
+            The art of <em>fire.</em>
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-[#D8CFC3] sm:text-base">
-            {emberOakConfig.brand.tagline} Seasonal Indian produce cooked gently over seasoned
-            oak embers in an intimate obsidian room.
+            Seasonal Indian produce. Open flame. A table for you.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
             <a
               href="#eo-reserve"
               className="inline-flex min-h-[46px] items-center justify-center rounded-sm bg-[#C87D55] px-7 py-3 text-xs font-semibold tracking-wide text-[#0B0908] hover:bg-[#D9956F] transition-colors whitespace-nowrap shrink-0"
             >
-              Request Reservation
+              Reserve a table
             </a>
             <a
               href="#eo-menu"
@@ -322,7 +322,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
 
           {/* Category Tabs */}
           <div
-            role="tablist"
+            role="group"
             aria-label="Menu categories"
             className="mt-10 flex flex-wrap gap-6 border-b border-[#F5EFE6]/12 pb-3"
           >
@@ -330,8 +330,8 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
               <button
                 key={cat}
                 type="button"
-                role="tab"
-                aria-selected={category === cat}
+
+                aria-pressed={category === cat}
                 onClick={() => setCategory(cat)}
                 className={`relative pb-2 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   category === cat
@@ -449,9 +449,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
               Reserve your evening.
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-[#B8AEA2]">
-              Demonstration enquiry flow only—no live reservations are processed or stored here.
-              In production, connect directly to your WhatsApp business line or secure reservation
-              backend.
+              Try a reservation with sample details. Nothing is booked or stored.
             </p>
 
             <div className="mt-10 space-y-6 border-t border-[#F5EFE6]/12 pt-6 text-sm">
@@ -520,7 +518,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
                     placeholder="Your name"
-                    className="mt-1.5 w-full rounded-sm border border-[#F5EFE6]/15 bg-[#14110F] px-3.5 py-2.5 text-sm text-[#F5EFE6] placeholder:text-[#7A7065]"
+                    className="mt-1.5 w-full rounded-sm border border-[#F5EFE6]/15 bg-[#14110F] px-3.5 py-2.5 text-sm text-[#F5EFE6] placeholder:text-[#B4A99E]"
                   />
                 </div>
                 <div>
@@ -533,7 +531,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 98XXXXXXXX"
-                    className="mt-1.5 w-full rounded-sm border border-[#F5EFE6]/15 bg-[#14110F] px-3.5 py-2.5 text-sm text-[#F5EFE6] placeholder:text-[#7A7065]"
+                    className="mt-1.5 w-full rounded-sm border border-[#F5EFE6]/15 bg-[#14110F] px-3.5 py-2.5 text-sm text-[#F5EFE6] placeholder:text-[#B4A99E]"
                   />
                 </div>
                 <div>
@@ -542,7 +540,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
                   </label>
                   <input
                     id="eo-date"
-                    type="date"
+                    type="date" min={new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
                     className="mt-1.5 w-full rounded-sm border border-[#F5EFE6]/15 bg-[#14110F] px-3.5 py-2.5 text-sm text-[#F5EFE6]"
@@ -580,7 +578,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Allergies, seating preference, or celebration note..."
-                  className="mt-1.5 w-full rounded-sm border border-[#F5EFE6]/15 bg-[#14110F] px-3.5 py-2.5 text-sm text-[#F5EFE6] placeholder:text-[#7A7065]"
+                  className="mt-1.5 w-full rounded-sm border border-[#F5EFE6]/15 bg-[#14110F] px-3.5 py-2.5 text-sm text-[#F5EFE6] placeholder:text-[#B4A99E]"
                 />
               </div>
 
@@ -644,6 +642,7 @@ export default function EmberOakTemplate({ onBackToAgency, onGetSimilar }: Share
         onChangeIndex={setLightboxIdx}
       />
 
+      </main>
       <DemoReturnBar
         templateName={emberOakConfig.brand.name}
         onBackToAgency={onBackToAgency}

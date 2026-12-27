@@ -37,14 +37,14 @@ export const dailyGrindConfig = {
     email: '',
     whatsappNumber: '',
     phoneDisplay: '',
-    address: 'Sample High Street · Replace with your café address',
+    address: 'Fictional location · Demo only',
     mapsUrl: '',
     enquiryEndpoint: '',
   } satisfies TemplateContactConfig,
   brewCrmIntegration: {
     enabled: false,
     statusLabel: 'Optional BrewCRM Integration · Not Connected',
-    note: 'This template includes clean configuration hooks for café loyalty and operations tools. No production BrewCRM connection is active in this demonstration.',
+    note: 'Cafés can connect a loyalty programme to BrewCRM. These sample rewards are for illustration only.',
   },
   socialLinks: [{ label: 'Instagram', url: '' }],
   hours: [
@@ -52,23 +52,23 @@ export const dailyGrindConfig = {
     { day: 'Saturday – Sunday', time: '8:00 AM – 10:30 PM' },
   ],
   images: {
-    hero: '/src/assets/images/daily_grind_cafe_1798324257247.jpg',
-    pourover: '/src/assets/images/daily_grind_pourover_1798324700536.jpg',
-    espressoBar: '/src/assets/images/brewcrm_espresso_bar_1798324258900.jpg',
+    hero: '/art/daily_grind_cafe.webp',
+    pourover: '/art/daily_grind_pourover.webp',
+    espressoBar: '/art/brewcrm_espresso_bar.webp',
   },
   gallery: [
     {
-      src: '/src/assets/images/daily_grind_cafe_1798324257247.jpg',
+      src: '/art/daily_grind_cafe.webp',
       alt: 'Forest green fluted wall panels and ceramic latte at The Daily Grind',
       caption: 'Morning Light at the Espresso Bar (Concept Image)',
     },
     {
-      src: '/src/assets/images/daily_grind_pourover_1798324700536.jpg',
+      src: '/art/daily_grind_pourover.webp',
       alt: 'Gooseneck kettle pouring hot water into ceramic pour-over dripper',
       caption: 'Hand-Poured Single-Estate Filter (Concept Image)',
     },
     {
-      src: '/src/assets/images/brewcrm_espresso_bar_1798324258900.jpg',
+      src: '/art/brewcrm_espresso_bar.webp',
       alt: 'Matte black espresso machine and coffee beans on travertine stone',
       caption: 'Golden Hour Counter Setup (Concept Image)',
     },

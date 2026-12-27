@@ -20,6 +20,21 @@ export function GalleryLightbox({
   onClose,
   onChangeIndex,
 }: GalleryLightboxProps) {
+  const open=activeIndex!==null
+  useEffect(()=>{
+    if(!open)return
+    const old=document.activeElement as HTMLElement
+    const buttons=Array.from(document.querySelectorAll<HTMLButtonElement>('[role=dialog] button'))
+    buttons[0]?.focus()
+    function trap(e:KeyboardEvent){
+      if(e.key!=='Tab')return
+      e.preventDefault()
+      const i=buttons.indexOf(document.activeElement as HTMLButtonElement)
+      buttons[(i+(e.shiftKey?-1:1)+buttons.length)%buttons.length]?.focus()
+    }
+    window.addEventListener('keydown',trap)
+    return ()=>{window.removeEventListener('keydown',trap);old?.focus({preventScroll:true})}
+  },[open])
   useEffect(() => {
     if (activeIndex === null) return;
     const prevOverflow = document.body.style.overflow;

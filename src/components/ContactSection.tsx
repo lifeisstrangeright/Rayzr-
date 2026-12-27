@@ -11,6 +11,7 @@ import {
 import { QuoteEstimatePayload } from './QuoteCalculator';
 
 interface ContactSectionProps {
+  selection:number;
   preselectedIndustry?: IndustryId | '';
   preselectedPackage?: PackageId | '';
   quotePayload?: QuoteEstimatePayload | null;
@@ -56,6 +57,7 @@ const PACKAGE_MAP: Record<PackageId, string> = {
 };
 
 export function ContactSection({
+  selection,
   preselectedIndustry = '',
   preselectedPackage = '',
   quotePayload = null,
@@ -69,18 +71,19 @@ export function ContactSection({
 
   useEffect(() => {
     if (preselectedIndustry) {
-      setForm((prev) => ({ ...prev, category: INDUSTRY_MAP[preselectedIndustry] }));
+      setSubmitState('idle'); setForm((prev) => ({ ...prev, category: INDUSTRY_MAP[preselectedIndustry] }));
     }
-  }, [preselectedIndustry]);
+  }, [preselectedIndustry,selection]);
 
   useEffect(() => {
     if (preselectedPackage) {
-      setForm((prev) => ({ ...prev, preferredPackage: PACKAGE_MAP[preselectedPackage] }));
+      setSubmitState('idle'); setForm((prev) => ({ ...clearEstimate(prev), preferredPackage: PACKAGE_MAP[preselectedPackage] }));
     }
-  }, [preselectedPackage]);
+  }, [preselectedPackage,selection]);
 
   useEffect(() => {
     if (!quotePayload) return;
+    setSubmitState('idle');
     const summary = [
       `Quote Calculator Estimate (${formatINR(quotePayload.estimatedTotal)} one-time, subject to scope):`,
       `- Pages requested: ${quotePayload.pages}`,
@@ -95,9 +98,12 @@ export function ContactSection({
       category: quotePayload.industry,
       preferredPackage: PACKAGE_MAP[quotePayload.packageId],
       budget: formatINR(quotePayload.estimatedTotal),
-      requirements: summary,
+      requirements: [summary, prev.requirements.replace(/^Quote Calculator Estimate[\s\S]*?- Optional maintenance:[^\n]*\n*/,'')].filter(Boolean).join('\n\n'),
     }));
   }, [quotePayload]);
+
+  function clearEstimate(prev:FormState){ return prev.requirements.startsWith('Quote Calculator Estimate') ?
+    {...prev,budget:'',requirements:prev.requirements.replace(/^Quote Calculator Estimate[\s\S]*?- Optional maintenance:[^\n]*\n*/,'')} : prev; }
 
   const buildBriefText = (): string =>
     [
@@ -122,7 +128,7 @@ export function ContactSection({
       next.email = 'Please enter a valid email address.';
     }
     const phoneDigits = form.phone.replace(/\D/g, '');
-    if (phoneDigits.length < 10) {
+    if (!/^([+]?[0-9][0-9 ()-]{8,20}[0-9])$/.test(form.phone.trim()) || phoneDigits.length < 10 || phoneDigits.length > 15) {
       next.phone = 'Please enter a valid 10-digit phone number.';
     }
     if (form.requirements.trim().length < 12) {
@@ -144,15 +150,19 @@ export function ContactSection({
       return;
     }
 
-    if (!validate()) return;
+    if (!validate()) {
+      requestAnimationFrame(()=>document.querySelector<HTMLElement>('#contact [aria-invalid="true"]')?.focus());
+      return;
+    }
 
     const endpoint = siteConfig.contact.enquiryEndpoint.trim();
 
-    if (!endpoint) {
+    if (!endpoint.startsWith('https://')) {
       setSubmitState('needs-config');
       setFeedbackMessage(
-        'Your enquiry passed validation, but no live backend form endpoint is configured yet. We never fake submissions—copy your structured enquiry brief below, or configure contact.enquiryEndpoint, contact.email, and contact.whatsappNumber in src/config/siteConfig.ts.'
+        'Your brief is ready. Nothing has been sent. Choose a channel below, then confirm in your app.'
       );
+      requestAnimationFrame(()=>document.querySelector('#contact [role=status]')?.scrollIntoView({block:'nearest'}));
       return;
     }
 
@@ -163,6 +173,7 @@ export function ContactSection({
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
+        redirect:'error',signal:AbortSignal.timeout(12000),
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
@@ -214,81 +225,20 @@ export function ContactSection({
   );
   const waUrl = buildWhatsAppUrl(buildBriefText());
 
-  const inputBase =
-    'mt-1.5 w-full rounded-md border border-white/15 bg-[#121218] px-3.5 py-2.5 text-sm text-[#F5F4F0] placeholder:text-[#767B88] focus:border-[#9E86FF] focus:outline-none transition-colors';
-
+  const inputBase = 'field';
   return (
-    <section
-      id="contact"
-      className="border-t border-white/10 bg-[#08080A] py-24 sm:py-28"
-    >
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-5 sm:px-8 lg:grid-cols-12">
-        {/* Left info column */}
-        <div className="lg:col-span-5">
-          <div className="text-xs font-medium text-[#A8ADB8]">
-            Start a Project · Enquiries
-          </div>
-          <h2 className="mt-3 font-display text-[clamp(2rem,3.6vw,3.1rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[#F5F4F0]">
-            Tell us about your business.
-          </h2>
-          <p className="mt-4 max-w-md text-sm leading-[1.7] text-[#B8BDC9]">
-            Share your business category, preferred package, and goals. We review requirements
-            honestly and reply with clear next steps and scope confirmation.
-          </p>
-
-          <dl className="mt-10 space-y-5 border-t border-white/10 pt-6 text-sm">
-            <div>
-              <dt className="text-xs text-[#8F95A3]">Agency</dt>
-              <dd className="mt-1 font-display font-semibold text-[#F5F4F0]">
-                {siteConfig.brand.name} · {siteConfig.contact.location}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-[#8F95A3]">Email</dt>
-              <dd className="mt-1 text-[#D4D7DF]">
-                {siteConfig.contact.email ? (
-                  <a
-                    href={`mailto:${siteConfig.contact.email}`}
-                    className="hover:text-[#9E86FF] transition-colors"
-                  >
-                    {siteConfig.contact.email}
-                  </a>
-                ) : (
-                  <span className="text-[#8F95A3]">
-                    Configure in src/config/siteConfig.ts
-                  </span>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-[#8F95A3]">Phone / WhatsApp</dt>
-              <dd className="mt-1 text-[#D4D7DF]">
-                {siteConfig.contact.phoneDisplay || siteConfig.contact.whatsappNumber ? (
-                  <span>
-                    {siteConfig.contact.phoneDisplay || siteConfig.contact.whatsappNumber}
-                  </span>
-                ) : (
-                  <span className="text-[#8F95A3]">
-                    Configure in src/config/siteConfig.ts
-                  </span>
-                )}
-              </dd>
-            </div>
-          </dl>
-
-          <div className="mt-8 rounded-lg border border-white/10 bg-[#101014] p-4 text-xs leading-relaxed text-[#A8ADB8]">
-            Enquiry delivery notice: If no HTTPS endpoint is configured yet, submitting validates
-            your brief and lets you copy or forward it directly via Email or WhatsApp once your
-            contact details are added.
-          </div>
-        </div>
-
-        {/* Form column */}
-        <div className="lg:col-span-7">
-          <form
-            noValidate
+    <section id="contact" className="wrap sectionSpace split" tabIndex={-1}>
+      <div>
+        <p className="kicker">06 / Enquiries</p><h2>Start your <em>project.</em></h2>
+        <p className="bio">Tell us about your business. Review your brief here, then send it in WhatsApp or your email app.</p>
+        <a className="direct" href={'tel:+'+siteConfig.contact.whatsappNumber}>{siteConfig.contact.phoneDisplay}</a>
+        <a className="direct" href={'mailto:'+siteConfig.contact.email}>{siteConfig.contact.email}</a>
+        <a className="direct" href={buildWhatsAppUrl('Hi Rayzr Digital, I’d like to start a project.')!}>Chat on WhatsApp ↗</a>
+      </div>
+      <div>
+          <form onChange={()=>{setSubmitState('idle');setErrors({})}}
             onSubmit={handleSubmit}
-            className="rounded-xl border border-white/12 bg-[#101014] p-6 sm:p-8"
+            noValidate
           >
             {/* Hidden anti-spam honeypot */}
             <div className="hidden" aria-hidden="true">
@@ -309,7 +259,7 @@ export function ContactSection({
                   Business name *
                 </label>
                 <input
-                  id="businessName"
+                  id="businessName" aria-invalid={!!errors.businessName} aria-describedby={errors.businessName ? 'businessNameError' : undefined}
                   type="text"
                   value={form.businessName}
                   onChange={(e) => setForm({ ...form, businessName: e.target.value })}
@@ -317,7 +267,7 @@ export function ContactSection({
                   className={inputBase}
                 />
                 {errors.businessName && (
-                  <p className="mt-1 text-xs text-rose-300">{errors.businessName}</p>
+                  <p id="businessNameError" role="alert" className="mt-1 text-xs text-rose-300">{errors.businessName}</p>
                 )}
               </div>
 
@@ -326,7 +276,7 @@ export function ContactSection({
                   Contact person *
                 </label>
                 <input
-                  id="contactPerson"
+                  id="contactPerson" aria-invalid={!!errors.contactPerson} aria-describedby={errors.contactPerson ? 'contactPersonError' : undefined}
                   type="text"
                   value={form.contactPerson}
                   onChange={(e) => setForm({ ...form, contactPerson: e.target.value })}
@@ -334,7 +284,7 @@ export function ContactSection({
                   className={inputBase}
                 />
                 {errors.contactPerson && (
-                  <p className="mt-1 text-xs text-rose-300">{errors.contactPerson}</p>
+                  <p id="contactPersonError" role="alert" className="mt-1 text-xs text-rose-300">{errors.contactPerson}</p>
                 )}
               </div>
 
@@ -366,7 +316,7 @@ export function ContactSection({
                 <select
                   id="preferredPackage"
                   value={form.preferredPackage}
-                  onChange={(e) => setForm({ ...form, preferredPackage: e.target.value })}
+                  onChange={(e) => setForm({ ...clearEstimate(form), preferredPackage: e.target.value })}
                   className={inputBase}
                 >
                   <option value="Basic (₹2,999)">Basic (₹2,999)</option>
@@ -381,15 +331,15 @@ export function ContactSection({
                   Email address *
                 </label>
                 <input
-                  id="email"
-                  type="email"
+                  id="email" aria-invalid={!!errors.email} aria-describedby={errors.email ? 'emailError' : undefined}
+                  type="email" autoComplete="email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder="you@yourbusiness.com"
                   className={inputBase}
                 />
                 {errors.email && (
-                  <p className="mt-1 text-xs text-rose-300">{errors.email}</p>
+                  <p id="emailError" role="alert" className="mt-1 text-xs text-rose-300">{errors.email}</p>
                 )}
               </div>
 
@@ -398,15 +348,15 @@ export function ContactSection({
                   Phone number *
                 </label>
                 <input
-                  id="phone"
-                  type="tel"
+                  id="phone" aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'phoneError' : undefined}
+                  type="tel" autoComplete="tel"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   placeholder="+91 98XXXXXXXX"
                   className={inputBase}
                 />
                 {errors.phone && (
-                  <p className="mt-1 text-xs text-rose-300">{errors.phone}</p>
+                  <p id="phoneError" role="alert" className="mt-1 text-xs text-rose-300">{errors.phone}</p>
                 )}
               </div>
             </div>
@@ -430,7 +380,7 @@ export function ContactSection({
                 Project requirements *
               </label>
               <textarea
-                id="requirements"
+                id="requirements" maxLength={1800} aria-invalid={!!errors.requirements} aria-describedby={errors.requirements ? 'requirementsError' : undefined}
                 rows={4}
                 value={form.requirements}
                 onChange={(e) => setForm({ ...form, requirements: e.target.value })}
@@ -438,14 +388,14 @@ export function ContactSection({
                 className={inputBase}
               />
               {errors.requirements && (
-                <p className="mt-1 text-xs text-rose-300">{errors.requirements}</p>
+                <p id="requirementsError" role="alert" className="mt-1 text-xs text-rose-300">{errors.requirements}</p>
               )}
             </div>
 
             <div className="mt-5">
               <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-[#B8BDC9]">
                 <input
-                  type="checkbox"
+                  type="checkbox" id="consent" aria-invalid={!!errors.consent}
                   checked={form.consent}
                   onChange={(e) => setForm({ ...form, consent: e.target.checked })}
                   className="mt-0.5 h-4 w-4 accent-[#7C5CFF]"
@@ -455,7 +405,7 @@ export function ContactSection({
                 </span>
               </label>
               {errors.consent && (
-                <p className="mt-1 text-xs text-rose-300">{errors.consent}</p>
+                <p id="consentError" role="alert" className="mt-1 text-xs text-rose-300">{errors.consent}</p>
               )}
             </div>
 
@@ -466,7 +416,7 @@ export function ContactSection({
                 className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-md bg-[#F5F4F0] px-6 py-3 text-sm font-semibold text-[#08080A] hover:bg-[#9E86FF] disabled:opacity-60 transition-colors cursor-pointer"
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
-                {submitting ? 'Submitting...' : 'Submit Enquiry'}
+                {submitting ? 'Submitting...' : 'Review your brief'}
               </button>
             </div>
 
@@ -482,7 +432,7 @@ export function ContactSection({
                       : 'border-amber-400/35 bg-amber-400/10 text-amber-100'
                 }`}
               >
-                <p className="font-medium">{feedbackMessage}</p>
+                <p className="font-medium">{feedbackMessage}</p>{submitState!=='sent' && <pre className="brief">{buildBriefText()}</pre>}
 
                 {submitState !== 'sent' && (
                   <div className="mt-3 flex flex-wrap items-center gap-2.5">
@@ -526,7 +476,6 @@ export function ContactSection({
             )}
           </form>
         </div>
-      </div>
     </section>
   );
 }

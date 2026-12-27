@@ -26,7 +26,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    window.scrollTo({top:0,behavior:'instant'});
     const ctx = gsap.context(() => {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       gsap.fromTo(
@@ -75,7 +75,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
       return;
     }
     setNotice(
-      'Demo validation complete. No real trial slot or membership was booked—connect a live form endpoint or WhatsApp business number for client deployment.'
+      'Demo request reviewed. No booking was made. You can copy the summary below.'
     );
   };
 
@@ -95,7 +95,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
       className="min-h-screen bg-[#0A0B0D] pb-16 text-[#F3F5F8] selection:bg-[#C6FF3D] selection:text-[#0A0B0D]"
     >
       {/* Navigation */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0A0B0D]/95">
+      <header onKeyDown={e=>{if(e.key==='Escape'){setMobileMenuOpen(false);e.currentTarget.querySelector<HTMLButtonElement>('button[aria-expanded]')?.focus()}}} className="sticky top-0 z-40 border-b border-white/10 bg-[#0A0B0D]/95">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-5 sm:px-8">
           <a
             href="#id-top"
@@ -166,6 +166,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
           </div>
         )}
       </header>
+      <main>
 
       {/* Industrial Hero */}
       <section
@@ -191,7 +192,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
               style={{ fontFamily: 'var(--font-condensed)' }}
               className="mt-4 text-[clamp(3.2rem,7.2vw,6.2rem)] font-bold uppercase leading-[0.94] tracking-tight text-[#F3F5F8]"
             >
-              Strength for every body, built properly.
+              Built for<br/><span style={{color:"#C6FF3D"}}>strength.</span>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#CBD0DA]">
               {ironDistrictConfig.brand.tagline} Thoughtful equipment, supportive coaching, and
@@ -372,7 +373,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
             </div>
           </div>
 
-          <div className="mt-8 overflow-x-auto rounded-sm border border-white/12">
+          <div tabIndex={0} role="region" aria-label="Weekly class timetable" className="mt-8 overflow-x-auto rounded-sm border border-white/12">
             <table className="w-full min-w-[600px] border-collapse text-left text-sm">
               <thead className="bg-[#14161B] text-xs uppercase tracking-wider text-[#9AA2B2]">
                 <tr>
@@ -438,7 +439,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
               Visit Iron District
             </h2>
             <p className="mt-3 text-sm text-[#9AA2B2]">
-              Demonstration enquiry interface only—no real trial visit or membership is saved.
+              Try a trial request with sample details. Nothing is booked or stored.
             </p>
             <div className="mt-8 space-y-4 text-sm text-[#CBD0DA]">
               <div className="flex items-start gap-3">
@@ -608,6 +609,7 @@ export default function IronDistrictTemplate({ onBackToAgency, onGetSimilar }: S
         onChangeIndex={setLightboxIdx}
       />
 
+      </main>
       <DemoReturnBar
         templateName={ironDistrictConfig.brand.name}
         onBackToAgency={onBackToAgency}

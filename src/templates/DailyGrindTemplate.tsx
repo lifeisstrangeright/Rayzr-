@@ -3,7 +3,8 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Clock, MapPin, Menu, MessageSquare, QrCode, X } from 'lucide-react';
 import { CafeMenuItem, dailyGrindConfig } from './configs/dailyGrindConfig';
-import { CoffeeScene3D } from './components/CoffeeScene3D';
+import { lazy, Suspense } from 'react';
+const CoffeeScene3D = lazy(async()=>({default:(await import('./components/CoffeeScene3D')).CoffeeScene3D}));
 import { DemoReturnBar } from './components/DemoReturnBar';
 import { GalleryLightbox } from './components/GalleryLightbox';
 import { buildTemplateWhatsAppUrl, SharedDemoProps } from './types';
@@ -12,14 +13,27 @@ gsap.registerPlugin(ScrollTrigger);
 
 export default function DailyGrindTemplate({ onBackToAgency, onGetSimilar }: SharedDemoProps) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const [cup,setCup]=useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [category, setCategory] = useState<string>('All');
   const [selectedProduct, setSelectedProduct] = useState<CafeMenuItem | null>(null);
   const [showQrPreview, setShowQrPreview] = useState(false);
+  useEffect(()=>{
+    if(!selectedProduct&&!showQrPreview)return
+    const old=document.activeElement as HTMLElement
+    const close=document.querySelector<HTMLButtonElement>('[role=dialog] button')
+    close?.focus()
+    const keys=(e:KeyboardEvent)=>{
+      if(e.key==='Escape'){setSelectedProduct(null);setShowQrPreview(false)}
+      if(e.key==='Tab'){e.preventDefault();close?.focus()}
+    }
+    window.addEventListener('keydown',keys)
+    return ()=>{window.removeEventListener('keydown',keys);old?.focus({preventScroll:true})}
+  },[selectedProduct,showQrPreview]);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    window.scrollTo({top:0,behavior:'instant'});
     const ctx = gsap.context(() => {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       gsap.fromTo(
@@ -66,7 +80,7 @@ export default function DailyGrindTemplate({ onBackToAgency, onGetSimilar }: Sha
       className="min-h-screen bg-[#F6F0E4] pb-16 text-[#161B18] selection:bg-[#10241C] selection:text-[#F6F0E4]"
     >
       {/* Navigation */}
-      <header className="sticky top-0 z-40 border-b border-[#10241C]/12 bg-[#F6F0E4]/95">
+      <header onKeyDown={e=>{if(e.key==='Escape'){setMobileMenuOpen(false);e.currentTarget.querySelector<HTMLButtonElement>('button[aria-expanded]')?.focus()}}} className="sticky top-0 z-40 border-b border-[#10241C]/12 bg-[#F6F0E4]/95">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-5 sm:px-8">
           <a
             href="#dg-top"
@@ -148,6 +162,7 @@ export default function DailyGrindTemplate({ onBackToAgency, onGetSimilar }: Sha
           </div>
         )}
       </header>
+      <main>
 
       {/* Split Forest-Green Hero with Interactive 3D Coffee Element */}
       <section id="dg-top" className="bg-[#10241C] text-[#F6F0E4]">
@@ -157,7 +172,7 @@ export default function DailyGrindTemplate({ onBackToAgency, onGetSimilar }: Sha
               {dailyGrindConfig.brand.subtitle}
             </div>
             <h1 className="mt-4 font-display text-[clamp(2.5rem,5vw,4.35rem)] font-bold leading-[1.03] tracking-[-0.03em] text-[#F6F0E4]">
-              Small-batch coffee, poured slowly.
+              Slow pours.<br/><em>Good mornings.</em>
             </h1>
             <p className="mt-5 max-w-lg text-base leading-[1.7] text-[#CAD6CF]">
               {dailyGrindConfig.brand.tagline} Crafted for independent mornings, weekend cuppings,
@@ -180,7 +195,8 @@ export default function DailyGrindTemplate({ onBackToAgency, onGetSimilar }: Sha
           </div>
 
           <div className="relative h-[320px] w-full sm:h-[380px] lg:col-span-6 lg:h-[440px]">
-            <CoffeeScene3D />
+            {cup ? <Suspense fallback="Loading cup…"><CoffeeScene3D /></Suspense> : <img className="pour" alt="Coffee brewed by hand" src={dailyGrindConfig.images.pourover}/>}
+            <button className="cup" onClick={()=>setCup(!cup)}>{cup?'View photograph':'View 3D cup'}</button>
           </div>
         </div>
       </section>
@@ -237,7 +253,7 @@ export default function DailyGrindTemplate({ onBackToAgency, onGetSimilar }: Sha
             </div>
 
             <div
-              role="tablist"
+              role="group"
               aria-label="Café menu categories"
               className="flex flex-wrap gap-1 rounded-full bg-[#E3D9C4] p-1"
             >
@@ -245,8 +261,8 @@ export default function DailyGrindTemplate({ onBackToAgency, onGetSimilar }: Sha
                 <button
                   key={cat}
                   type="button"
-                  role="tab"
-                  aria-selected={category === cat}
+
+                  aria-pressed={category === cat}
                   onClick={() => setCategory(cat)}
                   className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     category === cat
@@ -399,9 +415,7 @@ export default function DailyGrindTemplate({ onBackToAgency, onGetSimilar }: Sha
           <div>
             <h2 className="font-display text-3xl font-bold text-[#10241C]">Visit the Bar</h2>
             <p className="mt-3 max-w-md text-sm text-[#4A5850]">
-              Replace these sample hours, address, and WhatsApp details in{' '}
-              <code className="font-mono text-[#5C3B28]">dailyGrindConfig.ts</code> when deploying
-              for a real café client.
+              These sample hours show how guests can plan a visit.
             </p>
             <div className="mt-6 space-y-4 text-sm text-[#2C3630]">
               <div className="flex items-start gap-3">
@@ -438,8 +452,7 @@ export default function DailyGrindTemplate({ onBackToAgency, onGetSimilar }: Sha
               </a>
             ) : (
               <div className="mt-5 text-xs text-[#5C3B28]">
-                Configure <code>whatsappNumber</code> inside <code>dailyGrindConfig.ts</code> to
-                enable live WhatsApp button.
+                Fictional café · Browse the sample menu without placing an order.
               </div>
             )}
           </div>
@@ -509,8 +522,7 @@ export default function DailyGrindTemplate({ onBackToAgency, onGetSimilar }: Sha
               <span className="mt-1 font-mono text-[10px]">DEMO PREVIEW</span>
             </div>
             <p className="mt-5 text-xs leading-relaxed text-[#CAD6CF]">
-              Place a scannable QR card linking straight to your café’s live <code>#dg-menu</code>{' '}
-              route for instant phone browsing with zero PDF downloads.
+              Sample QR display only. Open the digital menu above to try it.
             </p>
           </div>
         </div>
@@ -523,6 +535,7 @@ export default function DailyGrindTemplate({ onBackToAgency, onGetSimilar }: Sha
         onChangeIndex={setLightboxIdx}
       />
 
+      </main>
       <DemoReturnBar
         templateName={dailyGrindConfig.brand.name}
         onBackToAgency={onBackToAgency}

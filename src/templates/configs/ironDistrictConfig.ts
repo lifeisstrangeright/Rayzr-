@@ -36,7 +36,7 @@ export const ironDistrictConfig = {
     email: '',
     whatsappNumber: '',
     phoneDisplay: '',
-    address: 'Sample Industrial Courtyard · Replace with your studio address',
+    address: 'Fictional location · Demo only',
     mapsUrl: '',
     enquiryEndpoint: '',
   } satisfies TemplateContactConfig,
@@ -45,17 +45,17 @@ export const ironDistrictConfig = {
     { day: 'Sunday', time: '7:00 AM – 6:00 PM' },
   ],
   images: {
-    hero: '/src/assets/images/iron_district_gym_1798324258366.jpg',
-    weights: '/src/assets/images/iron_district_weights_1798324701820.jpg',
+    hero: '/art/iron_district_gym.webp',
+    weights: '/art/iron_district_weights.webp',
   },
   gallery: [
     {
-      src: '/src/assets/images/iron_district_gym_1798324258366.jpg',
+      src: '/art/iron_district_gym.webp',
       alt: 'Architectural concrete strength floor with skylights and racks',
       caption: 'Main Strength Hall · Natural Skylight Floor (Concept Image)',
     },
     {
-      src: '/src/assets/images/iron_district_weights_1798324701820.jpg',
+      src: '/art/iron_district_weights.webp',
       alt: 'Matte black bumper plates and cast iron kettlebells',
       caption: 'Free Weights & Kettlebell Zone (Concept Image)',
     },

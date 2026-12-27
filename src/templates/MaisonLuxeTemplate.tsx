@@ -20,7 +20,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    window.scrollTo({top:0,behavior:'instant'});
   }, []);
 
   const filteredServices = useMemo(
@@ -50,7 +50,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
       return;
     }
     setNotice(
-      'Demo validation complete. No real salon appointment was booked—configure your real booking endpoint or WhatsApp line for client launch.'
+      'Demo request reviewed. No booking was made. You can copy the summary below.'
     );
   };
 
@@ -67,7 +67,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
   return (
     <div className="min-h-screen bg-[#FAF6F0] pb-16 text-[#191715] selection:bg-[#D9C7A7] selection:text-[#191715]">
       {/* Navigation */}
-      <header className="sticky top-0 z-40 border-b border-[#191715]/12 bg-[#FAF6F0]/95">
+      <header onKeyDown={e=>{if(e.key==='Escape'){setMobileMenuOpen(false);e.currentTarget.querySelector<HTMLButtonElement>('button[aria-expanded]')?.focus()}}} className="sticky top-0 z-40 border-b border-[#191715]/12 bg-[#FAF6F0]/95">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-5 sm:px-8">
           <a
             href="#ml-top"
@@ -137,6 +137,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
           </div>
         )}
       </header>
+      <main>
 
       {/* Editorial Split Hero */}
       <section id="ml-top" className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-20">
@@ -149,7 +150,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
               style={{ fontFamily: 'var(--font-serif)' }}
               className="mt-5 text-[clamp(3rem,5.2vw,4.8rem)] font-medium leading-[1.02] tracking-[-0.015em] text-[#191715]"
             >
-              Quiet luxury, tailored to you.
+              Beauty, <em>in<br/>detail.</em>
             </h1>
             <p className="mt-5 max-w-md text-sm leading-[1.78] text-[#534B42] sm:text-base">
               {maisonLuxeConfig.brand.tagline} An unhurried unisex studio devoted to precision hair
@@ -380,8 +381,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
               Book your visit.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#534B42]">
-              Demonstration request flow—no live appointment is saved here. Production salon sites
-              can link to WhatsApp or a secure scheduling backend.
+              Try an appointment with sample details. Nothing is booked or stored.
             </p>
             <div className="mt-8 space-y-4 text-sm text-[#3F3932]">
               <div className="flex items-start gap-3">
@@ -476,7 +476,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
                 </label>
                 <input
                   id="ml-date"
-                  type="date"
+                  type="date" min={new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}
                   value={preferredDate}
                   onChange={(e) => setPreferredDate(e.target.value)}
                   className="mt-1.5 w-full border border-[#191715]/20 bg-[#FAF6F0] px-3.5 py-2.5 text-sm text-[#191715]"
@@ -531,6 +531,7 @@ export default function MaisonLuxeTemplate({ onBackToAgency, onGetSimilar }: Sha
         onChangeIndex={setLightboxIdx}
       />
 
+      </main>
       <DemoReturnBar
         templateName={maisonLuxeConfig.brand.name}
         onBackToAgency={onBackToAgency}

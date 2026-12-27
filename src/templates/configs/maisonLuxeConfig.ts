@@ -33,7 +33,7 @@ export const maisonLuxeConfig = {
     email: '',
     whatsappNumber: '',
     phoneDisplay: '',
-    address: 'Sample Boulevard Suite · Replace with your salon address',
+    address: 'Fictional location · Demo only',
     mapsUrl: '',
     enquiryEndpoint: '',
   } satisfies TemplateContactConfig,
@@ -42,17 +42,17 @@ export const maisonLuxeConfig = {
     { day: 'Monday', time: 'Closed' },
   ],
   images: {
-    hero: '/src/assets/images/maison_luxe_salon_1798324258330.jpg',
-    ritual: '/src/assets/images/maison_luxe_ritual_1798324702826.jpg',
+    hero: '/art/maison_luxe_salon.webp',
+    ritual: '/art/maison_luxe_ritual.webp',
   },
   gallery: [
     {
-      src: '/src/assets/images/maison_luxe_salon_1798324258330.jpg',
+      src: '/art/maison_luxe_salon.webp',
       alt: 'Champagne brass arched mirrors and ivory travertine counters inside Maison Luxe',
       caption: 'Styling Atelier · Champagne Brass & Travertine (Concept Image)',
     },
     {
-      src: '/src/assets/images/maison_luxe_ritual_1798324702826.jpg',
+      src: '/art/maison_luxe_ritual.webp',
       alt: 'Botanical amber haircare bottles beside brass combs and warm towel',
       caption: 'Botanical Treatment Rituals (Concept Image)',
     },

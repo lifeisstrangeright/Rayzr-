@@ -2,38 +2,38 @@ import { Navbar, Hero, Work, Offer, Studio, Footer } from './Studio';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { ContactSection } from './components/ContactSection';
 import { QuoteCalculator, QuoteEstimatePayload } from './components/QuoteCalculator';
-import { IndustryId, PackageId } from './config/siteConfig';
+import { IndustryId, PackageId } from './config/demoOptions';
 
-const EmberOakTemplate = lazy(() => import('./templates/EmberOakTemplate'));
-const DailyGrindTemplate = lazy(() => import('./templates/DailyGrindTemplate'));
-const IronDistrictTemplate = lazy(() => import('./templates/IronDistrictTemplate'));
-const MaisonLuxeTemplate = lazy(() => import('./templates/MaisonLuxeTemplate'));
-
-type DemoSlug = 'ember-and-oak' | 'the-daily-grind' | 'iron-district' | 'maison-luxe';
+const Demo = lazy(()=>import('./Demo'));
+type DemoSlug = 'copper-table' | 'brew-bloom' | 'iron-district' | 'aura' | 'earth-theory';
 
 const DEMO_META: Record<DemoSlug, { title: string; industry: IndustryId }> = {
-  'ember-and-oak': {
-    title: 'Ember & Oak — Concept Demo | Rayzr Digital',
+  'copper-table': {
+    title: 'The Copper Table — Concept Demo | Rayzr Digital',
     industry: 'restaurants',
   },
-  'the-daily-grind': {
-    title: 'The Daily Grind — Concept Demo | Rayzr Digital',
+  'brew-bloom': {
+    title: 'Velluto Coffee Atelier — Concept Demo | Rayzr Digital',
     industry: 'cafes',
   },
   'iron-district': {
     title: 'Iron District — Concept Demo | Rayzr Digital',
     industry: 'gyms',
   },
-  'maison-luxe': {
-    title: 'Maison Luxe — Concept Demo | Rayzr Digital',
+  'aura': {
+    title: 'AURA — Concept Demo | Rayzr Digital',
     industry: 'salons',
+  },
+  'earth-theory': {
+    title: 'Earth Theory — Interactive Concept Demo | Rayzr Digital',
+    industry: 'products',
   },
 };
 
 const AGENCY_TITLE = 'Rayzr Digital – Design Beyond Ordinary';
 
 function parseDemoRoute(hash: string): DemoSlug | null {
-  const match = hash.match(/^#\/demo\/(ember-and-oak|the-daily-grind|iron-district|maison-luxe)$/);
+  const match = hash.split("?")[0].replace("ember-and-oak","copper-table").replace("the-daily-grind","brew-bloom").replace("maison-luxe","aura").match(/^#\/demo\/(copper-table|brew-bloom|iron-district|aura|earth-theory)$/);
   return match ? (match[1] as DemoSlug) : null;
 }
 
@@ -125,10 +125,7 @@ export default function App() {
           </div>
         }
       >
-        {activeDemo === 'ember-and-oak' && <EmberOakTemplate {...demoProps} />}
-        {activeDemo === 'the-daily-grind' && <DailyGrindTemplate {...demoProps} />}
-        {activeDemo === 'iron-district' && <IronDistrictTemplate {...demoProps} />}
-        {activeDemo === 'maison-luxe' && <MaisonLuxeTemplate {...demoProps} />}
+        <Demo key={activeDemo} slug={activeDemo} {...demoProps}/>
       </Suspense>
     );
   }

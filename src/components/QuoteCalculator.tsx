@@ -6,7 +6,7 @@ import {
   IndustryId,
   PackageId,
   siteConfig,
-} from '../config/siteConfig';
+} from '../config/demoOptions';
 
 export interface QuoteEstimatePayload {
   industry: string;

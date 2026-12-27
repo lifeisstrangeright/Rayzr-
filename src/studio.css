@@ -63,7 +63,7 @@
 .story h4{font-size:18px;font-weight:600;margin-bottom:8px}
 .story p:not(.kicker){max-width:42ch;margin-bottom:22px}
 .case0{background-color:#1a100a;color:#fff0dd;--action:#ffd1a8}
-.case0.shown{background:linear-gradient(90deg,#130c08 3%,#180c06ef 36%,#180c0695),url(/art/ember_oak_dish.webp) right center/cover;color:#fff0dd;--action:#ffd1a8}
+.case0.shown{background:linear-gradient(90deg,#130c08 3%,#180c06ef 36%,#180c0695),url(/art/copper-table-1.webp) right center/cover;color:#fff0dd;--action:#ffd1a8}
 .case1{background:#ece8d8;color:#103626;--action:#143c2a;--on:white;--v:#143c2a}
 .case1 .layout,.case3 .layout{grid-template-columns:54% 37%}
 .case1 .story,.case3 .story{order:2}
@@ -71,7 +71,7 @@
 .case1 .laptop{transform:rotate(-4deg);width:87%;top:6%}
 .case1 .hand{width:28%;right:3%;transform:rotate(4deg)}
 .case2{background:#202122;color:#fff;--action:#cbff48}
-.case2.shown:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,#101013 43%,#12121477),url(/art/iron_district_weights.webp) center/cover}
+.case2.shown:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,#101013 43%,#12121477),url(/art/iron-district-1.webp) center/cover}
 .case2 h3{font:normal clamp(60px,7vw,140px)/.91 Impact,'Arial Narrow',sans-serif;letter-spacing:-.035em;text-transform:uppercase}
 .case2 .laptop{transform:rotateY(8deg);left:1%;width:86%}
 .case2 .hand{right:-1%;bottom:-6%;transform:rotate(3deg)}
@@ -211,7 +211,7 @@ footer.bar{height:auto;padding:44px 0;border-top:1px solid #ffffff33;gap:20px;fl
 .tools{font-size:13px;gap:14px}
 footer.bar span{width:100%}
 }
-@media(prefers-reduced-motion:reduce),(pointer:coarse){.stage .laptop,.stage .hand{transform:none}}
+@media(prefers-reduced-motion:reduce){.stage .laptop,.stage .hand{transform:none}}
 
 
 #contact label.block{padding:0;border:0}
@@ -228,7 +228,7 @@ footer.bar span{width:100%}
 @media(min-width:851px) and (max-width:1200px){.splash{min-height:min(78svh,72vw)}.stage{padding-left:4%}}
 @media(min-width:600px) and (max-width:850px){.lead h1{font-size:12vw}.stage{width:79%;margin-right:3%}.splash{padding:6vw 0}.pager{margin-top:6%}.story h3{font-size:70px}.layout{padding-block:9vw}.plans{grid-template-columns:repeat(3,1fr);gap:18px}.plan ul{font-size:14px}.price{font-size:35px}.plan h3{font-size:21px}.plan .cta{padding:12px;font-size:12px}.plan small{display:block}}
 @media(max-width:540px){.case0 .layout,.case2 .layout{gap:20px}.stage .hand{bottom:-5%}.lead .actions{gap:14px}.tools button,.tools a{font-size:12px}}
-@media(prefers-reduced-motion:no-preference) and (hover:hover){.stage .laptop{transform:rotateY(calc(-10deg + var(--turn,0deg))) rotateZ(-2deg) translateY(var(--drift,0px))}.stage .hand{transform:rotateZ(3deg) translateY(calc(-1 * var(--drift,0px)))}}
+@media(prefers-reduced-motion:no-preference){.stage .laptop{transform:rotateY(calc(-10deg + var(--turn,0deg))) rotateZ(-2deg) translateY(var(--drift,0px))}.stage .hand{transform:rotateZ(3deg) translateY(calc(-1 * var(--drift,0px)))}}
 @media(forced-colors:active){.lead em{color:CanvasText}}
 
 @media(min-width:1500px) and (max-height:960px){
@@ -238,3 +238,4 @@ footer.bar span{width:100%}
   .pager{margin-top:9%}
 }
 @media(max-width:540px){.case2 .hand{right:1%}}
+

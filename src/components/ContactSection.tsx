@@ -7,7 +7,7 @@ import {
   IndustryId,
   PackageId,
   siteConfig,
-} from '../config/siteConfig';
+} from '../config/demoOptions';
 import { QuoteEstimatePayload } from './QuoteCalculator';
 
 interface ContactSectionProps {
@@ -47,6 +47,7 @@ const INDUSTRY_MAP: Record<IndustryId, string> = {
   restaurants: 'Restaurant',
   cafes: 'Café',
   gyms: 'Gym / Fitness Studio',
+  products: 'Product Brand / E-commerce',
   salons: 'Salon / Beauty Studio',
 };
 
@@ -302,7 +303,7 @@ export function ContactSection({
                   <option value="Café">Café</option>
                   <option value="Gym / Fitness Studio">Gym / Fitness Studio</option>
                   <option value="Salon / Beauty Studio">Salon / Beauty Studio</option>
-                  <option value="Other Business">Other Business</option>
+                  <option>Product Brand / E-commerce</option><option value="Other Business">Other Business</option>
                 </select>
               </div>
 

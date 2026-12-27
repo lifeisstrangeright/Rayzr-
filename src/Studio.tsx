@@ -1,20 +1,53 @@
+import {brands,catalog,type Slug} from './catalog'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, ArrowLeft, ArrowRight, ArrowDown, Menu, X } from 'lucide-react'
-import { siteConfig as site, buildWhatsAppUrl, type IndustryId, type PackageId } from './config/siteConfig'
+import { siteConfig as site, buildWhatsAppUrl, type IndustryId, type PackageId } from './config/demoOptions'
+function PhoneStageScreen({projectIndex:i,stepIndex:k,alt}:{projectIndex:number;stepIndex:number;alt:string}){
+ return <img alt={alt} src={'/art/'+projects[i].id+'-'+['phone','list','visit'][k]+'.webp'}/>
+}
 import './studio.css'
 import './journey.css'
 
-const names = ['Restaurant','Café','Gym','Salon','Software']
+const names = ['Restaurant','Café','Gym','Salon','E-commerce']
 const stories = [
   'Let diners see the room, browse the seasonal menu and request a table while they’re deciding where to eat.',
   'A QR menu gives guests prices, sizes and seasonal specials without a wait at the counter.',
   'Help first-time visitors compare memberships, check the weekly timetable and request a trial.',
   'Put treatment times, prices and stylist profiles together so guests can plan a visit before requesting an appointment.',
-  'A café team can ring up an order, record payment and update loyalty points without switching spreadsheets.'
+  'Turn a product discovery on Instagram into a basket with variants, delivery estimates and a UPI or COD checkout preview.'
 ]
-const directions = ['Candlelight and copper type','Forest green and hand-poured coffee','Industrial monochrome and acid lime','Champagne tones and sculpted arches','A working café counter']
-const projects = [...site.portfolio.map(p=>({id:p.id,title:p.title})),{id:'brewcrm',title:'BrewCRM'}]
-const link = (i:number)=>i===4?'https://brewcrm.online/':'#/demo/'+projects[i].id
+const stepStories = [
+  [
+    'Follow a handi of biryani from the spice market to the table.',
+    'Organise starters, tandoori favourites and prices cleanly for effortless mobile browsing.',
+    'Let guests preview a table request with their party size, preferred time and occasion.'
+  ],
+  [
+    'Greet guests with calm café storytelling and clear paths to your menu and location.',
+    'Put single-estate coffee, cold drinks and bakehouse prices right in their pocket via QR.',
+    'Guide visitors from the signature coffees to opening hours and a table request.'
+  ],
+  [
+    'Showcase the strength floor and coaching energy with bold, high-contrast mobile design.',
+    'Present month-to-month memberships side by side with zero hidden fees or clutter.',
+    'Share the weekly class timetable and let newcomers request a free trial session in seconds.'
+  ],
+  [
+    'Frame the salon lookbook with rose petals and softly lit portraits.',
+    'Introduce your stylists and most-booked rituals with transparent durations and starting prices.',
+    'Make scheduling effortless with service selection, preferred stylist and quick appointment slots.'
+  ],
+  [
+    'Explore the daily routine and compare product textures.',
+    'Compare individual products and kits.',
+    'Review the bag and preview checkout.'
+  ]
+]
+const directions = ['Candlelight and copper type','Espresso brown and gold-rimmed porcelain','Industrial monochrome and signal red','Rose petals and editorial portraits','Sage, terracotta and sculpted packaging']
+const slugs:Slug[]=['copper-table','brew-bloom','iron-district','aura','earth-theory']
+const industries:IndustryId[]=['restaurants','cafes','gyms','salons','products']
+const projects=slugs.map(id=>({id,title:brands[id][0]}))
+const link = (i:number)=>'#/demo/'+projects[i].id
 function Logo(){
   return <a className="logo" href="#top"><img src="/mark.svg" width="38" height="32" alt=""/>Rayzr<span>Digital</span></a>
 }
@@ -56,27 +89,37 @@ const benefits=[
   ['Welcome guests','Explore roasts','Plan a visit'],
   ['Show the floor','Compare plans','Try a session'],
   ['Meet the studio','Find a stylist','Book a visit'],
-  ['Take an order','Record payment','Reward a regular']
+  ['Explore the range','Compare products','Review the bag']
 ]
-function Screen({i}:{i:number}){
-  return <span className="shell"><Shot i={i} phone urgent/></span>
+function Screen({i,step=0}:{i:number;step?:number}){
+  return <span className="shell"><PhoneStageScreen projectIndex={i} stepIndex={step} alt={projects[i].title+' on mobile'}/></span>
 }
 export function Hero(){
   const [i,set]=useState(0)
   const [play,auto]=useState(false)
   const [step,change]=useState(0)
+  const [frontStep,setFrontStep]=useState(0)
   const root=useRef<HTMLDivElement>(null)
   const swipe=useRef(0)
   const last=useRef(0)
+  const prevEnter=useRef(0)
   const previous=useRef(i)
   useEffect(()=>{previous.current=i},[i])
   function select(n:number){
     auto(false)
     set((n+5)%5)
   }
+  function toggleAuto(){
+    if(play){
+      auto(false)
+    }else{
+      set(n=>(n+1)%5)
+      auto(true)
+    }
+  }
   useEffect(()=>{
     if(!play)return
-    const timer=setInterval(()=>{if(!document.hidden)set(n=>(n+1)%5)},4800)
+    const timer=setInterval(()=>{if(!document.hidden)set(n=>(n+1)%5)},3600)
     return ()=>clearInterval(timer)
   },[play])
   useEffect(()=>{
@@ -92,34 +135,44 @@ export function Hero(){
       frame=0
       const a=source.getBoundingClientRect(), b=mid.getBoundingClientRect(), c=landing.getBoundingClientRect()
       const story=node.querySelector('.sequence')!.getBoundingClientRect()
-      const height=node.querySelector('.pinned')!.clientHeight
+      const height=Math.max(1,node.querySelector('.pinned')!.clientHeight)
       const p=clamp(-story.top/Math.max(1,story.height-height))
-      const enter=clamp(1-story.top/height), exit=clamp((height-story.bottom)/height)
-      if(enter>.02)auto(false)
-      const k=reduce.matches||innerHeight<=680?0:Math.min(2,Math.floor(3*p))
+      const enter=clamp(1-story.top/node.querySelector(".orbit")!.getBoundingClientRect().height), exit=clamp((height-story.bottom)/height)
+      if(prevEnter.current<=.2&&enter>.2)auto(false)
+      prevEnter.current=enter
+      const k=reduce.matches?0:Math.min(2,Math.floor(3*p))
       change(k)
-      const active=!reduce.matches&&innerHeight>680&&enter>0&&exit<1
-      node.style.setProperty('--out',String(1-clamp((enter-.02)*6)))
-      node.style.setProperty('--in',String(clamp((enter-.74)*5)*(1-clamp(exit*6))))
-      node.style.setProperty('--titles',String(clamp((exit-.7)*6)))
+      const nextFront=exit>=.5?0:p>=.407?2:0
+      setFrontStep(nextFront)
+      const active=!reduce.matches&&enter>0&&exit<1&&a.width>0&&b.width>0&&c.width>0
+      node.style.setProperty('--out',String(active?1-clamp((enter-.02)*6):1))
+      node.style.setProperty('--in',String(active?clamp((enter-.74)*5)*(1-clamp(exit*6)):1))
+      node.style.setProperty('--titles',String(active?clamp((exit-.7)*6):1))
       node.classList.toggle('moving',active)
       node.classList.toggle('past-intro',active&&enter>.18)
       node.classList.toggle('between',active&&(enter<.74||exit>.17))
-      if(!active)return
+      if(!active){
+        node.style.setProperty('--spread','0')
+        return
+      }
       const from=exit>0?b:a,to=exit>0?c:b,t=exit||enter
       const mix=(x:number,y:number)=>x+(y-x)*t
       const w=mix(from.width,to.width)
       const angle=180*(clamp((p-.24)*6)+clamp((p-.57)*6))+360*exit
       fly.style.width=w+'px'
-      fly.style.transform='translate3d('+mix(from.left,to.left)+'px,'+mix(from.top,to.top)+'px,0) perspective(1100px) rotateY('+angle+'deg) rotateZ('+(-10*Math.sin(t*Math.PI))+'deg)'
+      fly.style.transform='translate3d('+mix(from.left,to.left)+'px,'+(mix(exit>0?height/2:a.top+a.height/2+scrollY,to.top+to.height/2)-mix(from.height,to.height)/2)+'px,0) perspective(1100px) rotateY('+angle+'deg) rotateZ('+(-10*Math.sin(t*Math.PI))+'deg)'
       node.style.setProperty('--spread',String(Math.sin(Math.PI*exit)))
     }
     function request(){if(!frame)frame=requestAnimationFrame(draw)}
     draw()
+    const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(request):null
+    observer?.observe(node)
+    const vv=window.visualViewport
     addEventListener('scroll',request,{passive:true})
     addEventListener('resize',request)
+    vv?.addEventListener('resize',request)
     reduce.addEventListener('change',request)
-    return ()=>{cancelAnimationFrame(frame);removeEventListener('scroll',request);removeEventListener('resize',request);reduce.removeEventListener('change',request)}
+    return ()=>{cancelAnimationFrame(frame);observer?.disconnect();removeEventListener('scroll',request);removeEventListener('resize',request);vv?.removeEventListener('resize',request);reduce.removeEventListener('change',request)}
   },[i])
   const p=projects[i]
   return <div className="journey" ref={root} style={{background:colors[i]}}>
@@ -136,7 +189,7 @@ export function Hero(){
       }}>
         {projects.map((item,j)=>{
           const k=(j-i+7)%5-2
-          return <button key={item.id} className={'slot place'+(k+2)} aria-pressed={i===j} aria-label={(i===j?'Open ':'Select ')+item.title} onClick={()=>{
+          return <button type="button" key={item.id} className={'slot place'+(k+2)} aria-pressed={i===j} aria-label={(i===j?'Open ':'Select ')+item.title} onClick={()=>{
             if(Date.now()-last.current<350)return
             if(i===j)window.location.assign(link(i))
             else select(j)
@@ -144,11 +197,11 @@ export function Hero(){
         })}
         <div className="origin"/>
       </div>
-      <div className="digits"><b>0{i+1}</b> / 05<button aria-pressed={play} onClick={()=>auto(!play)}>{play?'Ⅱ Pause':'▷ Autoplay'}</button></div>
-      <button className="round prev" aria-label="Previous project" onClick={()=>select(i-1)}><ArrowLeft/></button>
-      <button className="round next" aria-label="Next project" onClick={()=>select(i+1)}><ArrowRight/></button>
+      <div className="digits"><b>0{i+1}</b> / 05<button type="button" aria-pressed={play} onClick={toggleAuto}>{play?'Ⅱ Pause':'▷ Autoplay'}</button></div>
+      <button type="button" className="round prev" aria-label="Previous project" onClick={()=>select(i-1)}><ArrowLeft/></button>
+      <button type="button" className="round next" aria-label="Next project" onClick={()=>select(i+1)}><ArrowRight/></button>
       <div className="orbitText">
-        <p>{names[i]} &nbsp; / &nbsp; {i===4?'Founder-built software':'Website concept'}</p>
+        <p>{names[i]} &nbsp; / &nbsp; {'Website concept'}</p>
         <h1 key={i} aria-live="polite">{p.title}</h1>
         <div className="heroActions"><a href="#contact">Start Your Project <ArrowUpRight/></a><a href="#work">Explore Our Work <ArrowDown/></a></div>
       </div>
@@ -159,13 +212,13 @@ export function Hero(){
         <div className="marks" aria-hidden="true"><span>✳</span><span>&lt;/&gt;</span><span>↗</span><span>✦</span></div>
         <div className="giant" aria-hidden="true">0{step+1}</div>
         <div className="hook"><p>Inside / {p.title}</p><h2 key={step}>{benefits[i][step]}</h2></div>
-        <div className="middle"><Screen i={i}/></div>
-        <div className="explain"><p>{stories[i]}</p><a href={link(i)}>Open {p.title} ↗</a></div>
+        <div className="middle"><Screen i={i} step={step}/></div>
+        <div className="explain"><p key={step}>{stepStories[i][step]}</p><a href={link(i)}>Open {p.title} ↗</a></div>
       </div>
     </section>
-    <div className="fly" aria-hidden="true"><Screen i={i}/><span className="reverse"><Shot i={i} phone urgent/></span></div>
+    <div className="fly" aria-hidden="true"><Screen i={i} step={frontStep}/><span className="reverse"><PhoneStageScreen projectIndex={i} stepIndex={1} alt={p.title+' on mobile'}/></span></div>
     <section className="shelf" id="range">
-      <h2>Pick a project.</h2><p>We design and develop premium websites for restaurants, cafés, gyms and salons. Explore our four concepts and founder-built software.</p>
+      <h2>Pick a project.</h2><p>We design and develop premium websites for restaurants, cafés, gyms, salons and online stores. Explore all five website concepts.</p>
       <div className="lineup">{projects.map((item,j)=><a key={item.id} href={link(j)} style={{background:colors[j]}}>
         <small>0{j+1} / {names[j]}</small><span className={i===j?'landing':''}><Screen i={j}/></span><strong>{item.title} ↗</strong>
       </a>)}</div>
@@ -174,11 +227,10 @@ export function Hero(){
 }
 function Sample({i}:{i:number}){
   const [tab,set]=useState(0)
-  const tabs=site.industries[i].previewTabs
+  const items=catalog[slugs[i]]
   return <details className="sample"><summary>Explore {names[i].toLowerCase()} features</summary>
-    {tabs.map((t,n)=><button key={t.id} aria-pressed={n===tab} onClick={()=>set(n)}>{t.label}</button>)}
-    <h4>{tabs[tab].heading}</h4>
-    {tabs[tab].items.map(t=><p key={t.name}><strong>{t.name} · {t.meta}</strong><br/>{t.detail}</p>)}
+    {items.slice(0,3).map(([name],n)=><button key={name} aria-pressed={n===tab} onClick={()=>set(n)}>{name}</button>)}
+    <p>{items[tab][3]} · ₹{items[tab][1].toLocaleString('en-IN')}{i===2?'/month':''}</p>
   </details>
 }
 export function Work({choose}:{choose:(i:IndustryId)=>void}){
@@ -188,7 +240,7 @@ export function Work({choose}:{choose:(i:IndustryId)=>void}){
   const dialog=useRef<HTMLDialogElement>(null)
   function similar(i:number){
     dialog.current?.close()
-    choose(site.industries[i]?.id??'cafes')
+    choose(industries[i])
   }
   useEffect(()=>{
     if(!('IntersectionObserver' in window)){
@@ -206,11 +258,11 @@ export function Work({choose}:{choose:(i:IndustryId)=>void}){
     {projects.map((p,i)=>filter!==-1&&filter!==i?null:<article key={p.id} className={'case case'+i}>
       <div className="wrap layout">
         <div className="story">
-          <p className="kicker">0{i+1} &nbsp; / &nbsp; {names[i]} · {i===4?'Founder-built':'Fictional concept'}</p>
+          <p className="kicker">0{i+1} &nbsp; / &nbsp; {names[i]} · {'Fictional concept'}</p>
           <h3>{p.title}</h3>
           <h4>{directions[i]}</h4><p>{stories[i]}</p>
-          {i<4?<Sample i={i}/>:<p>Created by {site.founder.name}. Explore the sample checkout on BrewCRM.</p>}
-          <div className="actions"><a className="cta" href={link(i)} {...(i===4?{target:'_blank',rel:'noopener noreferrer'}:{})}>{i===4?'Visit BrewCRM':'Live demo'} <ArrowUpRight/></a>
+          <Sample i={i}/>
+          <div className="actions"><a className="cta" href={link(i)}>Live demo <ArrowUpRight/></a>
           <button onClick={()=>similar(i)}>Get a Similar Website</button></div>
         </div>
         <button className="enlarge" aria-label={'View full preview of '+p.title} onClick={()=>{show(i);mode(innerWidth<600);dialog.current?.showModal()}}><Devices i={i}/><span>View full preview <i aria-hidden="true">↗</i></span></button>
@@ -242,7 +294,7 @@ export function Offer({choose}:{choose:(pkg:PackageId)=>void}){
 export function Studio(){
   return <section className="wrap sectionSpace split" id="faq">
     <div><p className="kicker">05 / The studio</p><h2>Direct by <em>design.</em></h2>
-    <p className="bio">Work directly with {site.founder.name}, founder of Rayzr Digital and creator of BrewCRM, from the first conversation through launch.</p>
+    <p className="bio">Work directly with {site.founder.name}, founder of Rayzr Digital, from the first conversation through launch.</p>
     <details><summary>How a project works</summary>{site.process.map(p=><p key={p.step}><strong>{p.step} / {p.title}</strong><br/>{p.description}</p>)}</details>
     <details><summary>Why Rayzr?</summary>{site.whyChoose.map(p=><p key={p.title}><strong>{p.title}</strong><br/>{p.description}</p>)}</details></div>
     <div><p className="kicker">Frequently asked questions</p>{site.faqs.map(f=><details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>

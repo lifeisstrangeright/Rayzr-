@@ -1,0 +1,120 @@
+.concept{--paper:#eeeade;--ink:#243929;--wash:#d0d4bc;--face:Georgia,serif;--pad:5vw;color:var(--ink);background:var(--paper);font:16px/1.55 'Segoe UI',sans-serif;overflow-wrap:anywhere}
+.concept :is(h1,h2,h3,strong){font:normal 1em/1 var(--face);letter-spacing:-.055em;text-wrap:initial}
+.concept :focus-visible{outline:3px solid #916bff;outline-offset:2px}
+.concept :is(aside,header,nav,.caption,.tabs,.solid,header strong){display:flex;align-items:center;gap:1.5vw}
+.concept :is(aside,header,.caption){padding:0 var(--pad);justify-content:space-between}
+.concept aside{background:#161617;color:#fff;font:12px Arial;min-height:38px}
+.concept button,.concept a,.concept summary{padding:10px 0;cursor:pointer;min-height:44px}
+.concept header{height:clamp(74px,7vw,120px);border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+.concept header strong{font-size:clamp(20px,2.35vw,54px);gap:9px;min-width:0;line-height:1.1}
+.concept header strong :is(svg,img){width:1.1em;height:1.1em;flex:none}
+.concept header nav{margin-left:auto;gap:3vw;margin-right:2vw}
+.concept .solid{background:var(--accent);color:var(--paper);padding:14px 24px;font:600 15px/1.2 Arial;justify-content:center;width:max-content;max-width:100%;flex-shrink:0;transition:transform .25s}
+.concept button:hover,.concept a:hover{text-decoration:underline;text-underline-offset:5px}
+.concept .solid:hover{transform:translateY(-2px)}
+.concept .solid svg{width:18px;height:18px}
+.concept .campaignHero{display:grid;grid-template-columns:1fr 1fr;align-items:center;position:relative;min-height:clamp(440px,70svh,1050px)}
+.concept .words{padding:5vw 0 5vw var(--pad);min-width:0;position:relative;z-index:1}
+.concept small,.concept .caption{font:600 clamp(11px,.86vw,18px)/1.5 'Courier New',monospace;letter-spacing:.09em;text-transform:uppercase}
+.concept h1{font-size:6.6vw;line-height:.99;margin:2.5vw 0 3.3vw}
+.concept h1 span{display:block}
+.concept h1 span:last-child{font-style:italic;color:var(--accent)}
+.concept figure{position:relative;min-width:0;height:100%;min-height:clamp(400px,39vw,1000px);isolation:isolate}
+.concept figure:before{content:"";position:absolute;inset:82% 25% 8%;background:radial-gradient(ellipse,#130e064d,transparent 69%);filter:blur(7px)}
+.object,.concept figure>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.object canvas,.object img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.object canvas{touch-action:pan-y;cursor:grab}
+.concept .spot{position:absolute;right:2%;top:2%;background:var(--paper);padding:8px 14px;font-size:14px;max-width:80%}
+.concept .caption{border-block:1px solid;padding-block:19px}
+.concept .block,.concept footer{padding:7vw var(--pad)}
+.concept h2{font-size:clamp(40px,6vw,150px);margin:20px 0 40px}
+.concept h3{font-size:clamp(32px,4vw,64px);margin:20px 0}
+.concept .tabs{flex-wrap:wrap;margin:24px 0;gap:6px 24px}
+.concept [aria-pressed=true]{text-decoration:underline;text-underline-offset:6px;font-weight:700}
+.concept :is(input,select){display:block;background:var(--paper);color:var(--ink);border:1px solid;padding:10px;min-width:0;max-width:100%;font-size:16px}
+.concept .rows button{display:flex;align-items:center;gap:16px;border-top:1px solid;text-align:left;width:100%;padding:24px 0;font:clamp(23px,2.4vw,55px) var(--face)}
+.concept sub{display:block;font:15px/1.4 'Segoe UI';margin-top:6px;bottom:0}
+.concept .rows b{margin-left:auto;font:18px Arial;white-space:nowrap}
+.concept .story{background:var(--wash);display:grid;grid-template-columns:1fr 1fr;gap:6vw;align-items:center}
+.concept p{max-width:55ch;margin:12px 0}
+.concept details,.concept hr{border-top:1px solid;margin:25px 0}
+.concept .gallery{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.concept .gallery button{padding:0;background:var(--paper);overflow:hidden}
+.concept .gallery button:first-child{grid-column:span 2}
+.concept .gallery img{width:100%;aspect-ratio:1.45;object-fit:cover;transition:transform .6s}
+.concept .gallery button:hover img{transform:scale(1.07)}
+.concept dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(100%,535px);height:100dvh;max-height:none;max-width:none;background:var(--paper);color:var(--ink);overscroll-behavior:contain}
+.concept dialog::backdrop{background:#16131088}
+body:has(.concept dialog[open]){overflow:hidden}
+.concept .sheet{padding:32px;min-height:100%}
+.sheet .close{float:right;font-size:30px;width:44px;padding:0}
+.sheet label,.sheet .solid,.sheet>button:not(.close){display:block;margin:13px 0}
+.sheet :is(input,select){width:100%}
+.sheet input[type=checkbox]{display:inline;width:auto;margin-right:10px}
+.sheet input[type=color]{height:50px}
+.sheet button{padding-inline:12px}
+.concept.iron-district{--ink:#f5f2e9;--paper:#131313;--wash:#242424;--face:Impact,'Arial Narrow',sans-serif;text-transform:uppercase}
+.iron-district .campaignHero{background:repeating-linear-gradient(110deg,#161616,#161616 3px,#191919 4px)}
+.iron-district figure{background:linear-gradient(110deg,transparent 29%,#f4311d 29% 66%,transparent 66%)}
+.iron-district h1{font-size:8.2vw;letter-spacing:-.035em}
+.iron-district h1 span:last-child{color:var(--ink);font-style:normal}
+.iron-district .rows,.goods{display:grid;grid-template-columns:repeat(3,1fr);gap:2vw}
+.iron-district .rows button{display:block;background:var(--wash);padding:3vw;border-top:6px solid var(--accent)}
+.iron-district .rows b{display:block;margin:32px 0}
+.concept.aura{--paper:#faf2e8;--ink:#452c28;--wash:#e8d2c8;--face:'Times New Roman',serif}
+.aura header strong{letter-spacing:.22em}
+.aura .campaignHero{grid-template-columns:46% 54%;padding:3vw var(--pad)}
+.aura .words{grid-column:2;grid-row:1}
+.concept.aura figure{border-radius:48% 48% 0 0;background:radial-gradient(ellipse at bottom,#fff6da,#d7aea0);grid-column:1;grid-row:1}
+.aura h1{font-size:7.5vw}
+.aura .solid{border-radius:40px}
+.aura .rows{columns:2;column-gap:6vw}
+.aura .rows button{break-inside:avoid}
+.concept.copper-table{--paper:#360f16;--ink:#ffe9cc;--wash:#4a1a19}
+.copper-table .campaignHero{background:radial-gradient(ellipse at 76% 50%,#80452c,transparent 47%);text-align:center}
+.copper-table .solid{margin:auto}
+.copper-table h1{font-size:5.85vw}
+.copper-table figure{background:repeating-radial-gradient(circle,transparent 0 34%,#fdc08855 34.1%,transparent 34.3% 36%)}
+.copper-table .rows button:nth-child(even){padding-left:5vw}
+.concept.brew-bloom{--paper:#fcf0d5;--ink:#174b35;--wash:#e1e5bb;--face:'Trebuchet MS',sans-serif}
+.brew-bloom .campaignHero{background:#174b35;color:var(--paper)}
+.brew-bloom .campaignHero .solid,.brew-bloom .spot{background:#e1e5bb;color:#174b35;border-radius:40px}
+.brew-bloom h1{font-weight:900;letter-spacing:-.075em}
+.brew-bloom h1 span:last-child{font:italic .94em Georgia;color:#e1e5bb}
+.brew-bloom .rows{display:grid;grid-template-columns:1fr 1fr;column-gap:6vw}
+.brew-bloom figure{overflow:hidden}
+.brew-bloom figure:after{content:"";z-index:-1;position:absolute;inset:12% 10%;background:#32664b;border-radius:50%;transform:rotate(-23deg)}
+.earth-theory .campaign{text-align:center;background:#31422f;color:white;font-size:13px;padding:7px}
+.earth-theory figure{background:linear-gradient(130deg,#acb297,#e3e4cd 62%,#b5b898)}
+.earth-theory h1{font-size:5.15vw}
+.earth-theory .switches{position:absolute;bottom:0;left:0;right:0;text-align:center}
+.earth-theory .switches button{width:44px}
+.goods img{width:100%;aspect-ratio:1;background:var(--wash);object-fit:cover;margin-bottom:18px}
+.goods article>button:first-child{width:100%;text-align:left}
+.goods strong{font-size:24px}
+.sheet .detail{max-height:31svh}
+@media(max-width:740px){
+.concept aside{font-size:11px}
+.concept header{height:auto;min-height:70px;gap:8px;flex-wrap:wrap;padding-block:10px}
+.concept.concept header nav{display:none}.concept.concept header{padding:10px 4%;gap:4px}.concept.concept header .solid{margin:0;padding-inline:10px;font-size:13px}.concept.concept header strong{font-size:clamp(16px,5vw,25px)}
+.concept .solid{padding:12px 14px;font-size:14px;gap:8px}
+.concept header strong{font-size:clamp(17px,5.5vw,32px);letter-spacing:-.04em;gap:5px}
+.concept .campaignHero,.concept .story,.concept .rows,.goods{display:flex;flex-direction:column;align-items:stretch}
+.concept .words{padding:32px var(--pad) 16px}
+.concept h1{font-size:12.3vw;margin:14px 0 22px}
+.iron-district h1{font-size:14vw}
+.copper-table h1,.earth-theory h1{font-size:10.4vw}
+.concept figure{height:min(97vw,54svh);min-height:270px}
+.concept .spot{font-size:12px;top:0;right:0;padding:5px 9px}
+.concept.concept .caption{font-size:10px;letter-spacing:0;gap:12px}
+.concept .block,.concept footer{padding-block:50px}
+.concept .rows button{font-size:21px;gap:9px}
+.concept .rows b{font-size:15px}
+.iron-district .rows button{padding:24px}
+.aura .words{text-align:center;padding:20px 0}
+.aura .solid{margin:auto}
+.concept.aura figure{margin:auto;width:100%}
+.concept .sheet{padding:22px}
+.goods{gap:24px}
+}
+@media(prefers-reduced-motion:reduce){.concept *{transition:none!important;animation:none!important}}

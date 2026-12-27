@@ -1,0 +1,120 @@
+import {editions} from './editions'
+import {brands,type Slug} from './catalog'
+import {Leaf,Scissors,Dumbbell,Flame} from 'lucide-react'
+import {useEffect,useRef,useState,type CSSProperties} from 'react'
+import {Bean,ArrowUpRight,ArrowRight,ArrowDown} from 'lucide-react'
+import {catalog} from './catalog'
+import './velluto.css'
+
+const coffeeSteps=[
+ ['Origin','On the shaded slopes of Chikkamagaluru, arabica grows beneath silver oak and pepper vines.','Karnataka  ·  1,350 m'],
+ ['Harvest','Pickers return to the same branches several times, taking only the cherries that have turned a deep red.','Hand picked  ·  December to February'],
+ ['Roast','We roast in small batches, listening for the first crack and looking for the colour of dark honey.','Medium roast  ·  Cocoa and caramel'],
+ ['Grind','We grind each dose just before brewing. A small turn of the dial changes how quickly water passes through.','18 g  ·  Fine grind'],
+ ['Brew','A double shot meets a thin ribbon of steamed milk. The last turn of the wrist draws a leaf in the foam.','36 g  ·  28 seconds  ·  93 °C']
+]
+const coffeeLinks=[['selection','Menu'],['journey','The journey'],['story','Our story'],['pours','Signature pours'],['visit','Visit']]
+
+const cafePhoto=(i:number)=>'/art/v'+i+'.webp'
+const clamp=(n:number)=>Math.max(0,Math.min(1,n))
+function jump(id:string){
+ const node=document.getElementById(id)
+ node?.focus({preventScroll:true})
+ node?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+}
+function Field({count=38}:{count?:number}){
+ return <div className="v-field" aria-hidden>{Array.from({length:count},(_,i)=>{
+ const rand=(n:number)=>Math.abs(Math.sin(i*146.31+n*18.31)*5529)%1
+ const x=rand(1),y=rand(2)
+ return <i key={i} style={{left:(count>50?x*100:50+Math.cos(i*2.4)*(14+18*x))+'%',top:(count>50?y*120-10:50+Math.sin(i*2.4)*(16+13*y))+'%',width:(count>50?4+rand(4)*9:1+rand(4)*2.6)+'%',backgroundPosition:(i%2)*100+'% '+(i%4>1?100:0)+'%', '--turn':rand(5)*360+'deg','--depth':(rand(6)-.5)*45+'vh','--spin':(rand(7)-.5)*540+'deg'} as CSSProperties}/>
+ })}</div>
+}
+function Cup({hero,subject}:{hero?:string,subject?:string}){return <div className="v-cup"><img src={hero?"/art/"+hero+".webp":"/art/cup.webp"} alt={subject||"Ivory cup with a gold rim, leaf latte art and matching saucer"}/></div>}
+type Props={slug:Slug,children:React.ReactNode,count:number,tab:string,diet:string,setTab:(s:string)=>void,setDiet:(s:string)=>void,name:string,line:string,logo:string,category:string,accent:string,hide:number[],open:(p:string)=>void,choose:(i:number)=>void,back:()=>void,quote:()=>void}
+export default function Velluto({slug,children,count,tab,diet,setTab,setDiet,name,line,logo,category,accent,hide,open,choose,back,quote}:Props){
+ const d=slug==='brew-bloom'?null:editions[slug]
+ const menu=catalog[slug],store=slug==='earth-theory',gym=slug==='iron-district',food=slug==='copper-table',salon=slug==='aura'
+ const chapters=d?.chapters||coffeeSteps
+ const links=coffeeLinks.map(([id,n],i)=>[id,d?.nav[i]||n])
+ const photo=(i:number)=>!d?cafePhoto(i):store?'/art/item'+(i%6)+'-0.webp':'/art/'+d.skin+i+'.webp'
+ const product=(i:number,k:number)=>store?photo(i):salon?photo([0,2,8][k]):d?'/art/'+d.skin+'hero'+(k+1)+'.webp':'/art/pour'+i+'.webp'
+ const Icon=food?Flame:gym?Dumbbell:salon?Scissors:store?Leaf:Bean
+ const place=brands[slug][2],cup=<Cup hero={d?.hero} subject={d?.subject}/>
+ const root=useRef<HTMLDivElement>(null)
+ const [step,setStep]=useState(0)
+ const [expanded,toggle]=useState(false)
+ useEffect(()=>{
+ const page=root.current!,hero=page.querySelector<HTMLElement>('.v-hero')!,journey=page.querySelector<HTMLElement>('.v-journey')!,rail=page.querySelector<HTMLElement>('.v-rail')!
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const canvas=document.createElement('canvas')
+ const gl=canvas.getContext('webgl2')
+ gl?.getExtension('WEBGL_lose_context')?.loseContext()
+ let frame=0
+ function paint(){
+ frame=0
+ const still=reduced.matches||!gl
+ page.classList.toggle('v-still',still)
+ const h=hero.getBoundingClientRect(),j=journey.getBoundingClientRect(),r=rail.getBoundingClientRect()
+ const a=still?0:clamp(-h.top/h.height)
+ const p=still?0:clamp(-j.top/(j.height-journey.firstElementChild!.clientHeight))*4.65
+ const t=still||innerWidth<=720?0:clamp(-r.top/(r.height-rail.firstElementChild!.clientHeight))
+ hero.style.setProperty('--p',String(a))
+ journey.style.setProperty('--p',String(p))
+ journey.style.setProperty('--size',String(.48+.57*clamp(p/2)))
+ journey.style.setProperty('--fade',String(clamp((3.95-p)*1.6)))
+ journey.style.setProperty('--brew',String(clamp((p-3.45)*1.8)))
+ journey.style.setProperty('--green',String(1-clamp((p-1.3)*1.1)))
+ rail.style.setProperty('--slide',-200*t+'%')
+ setStep(Math.min(4,Math.floor(p)))
+ }
+ function pointer(e:PointerEvent){
+ if(e.pointerType==='mouse'&&!reduced.matches&&gl)hero.style.setProperty('--pointer',(e.clientX/innerWidth-.5)*20+'px')
+ }
+ hero.addEventListener('pointermove',pointer)
+ function update(){if(!frame)frame=requestAnimationFrame(paint)}
+ paint()
+ addEventListener('scroll',update,{passive:true});addEventListener('resize',update);reduced.addEventListener('change',update)
+ return ()=>{hero.removeEventListener("pointermove",pointer);cancelAnimationFrame(frame);removeEventListener('scroll',update);removeEventListener('resize',update);reduced.removeEventListener('change',update)}
+ },[])
+ function chapter(i:number){
+ const j=document.getElementById('v-track')!
+ if(root.current?.classList.contains('v-still'))return jump('v-step'+i)
+ window.scrollTo({top:scrollY+j.getBoundingClientRect().top+(j.offsetHeight-j.firstElementChild!.clientHeight)*(i+.22)/4.65,behavior:'smooth'})
+ }
+ const mark=<div className="v-mark">{logo?<img src={logo} alt=""/>:<Icon/>}<div>{name}<small>{category}</small></div></div>
+ const nav=links.map(([id,title])=><button key={id} onClick={()=>{toggle(false);jump(id)}}>{title}</button>)
+ const [first,...tail]=line.split('. ')
+ return <div ref={root} className={'velluto '+(d?.skin||'cafe')} style={{'--gold':accent} as CSSProperties}>
+ <section className="v-hero" id="v-top" tabIndex={-1}>
+ <header>{mark}<nav>{nav}</nav><button className="v-back" onClick={back}>← Rayzr Studio</button><button className="v-toggle" aria-expanded={expanded} aria-label={expanded?"Close navigation":"Open navigation"} onClick={()=>toggle(!expanded)}>{expanded?'Close':'Menu'}</button><button className="v-btn" onClick={()=>store?open("Bag"):jump("hours")}>{store?"Bag ("+count+")":d?"Hours":"Visit us"} <ArrowUpRight/></button></header>
+ {expanded&&<div className="v-dropdown">{nav}<button onClick={back}>← Rayzr Studio</button></div>}
+ <h1 className={line.length>42?'v-long':''}><span>{first}{tail.length?'.':''}</span><span>{tail.join('. ').startsWith('It’s an ')?<>It’s an <em>experience.</em></>:<em>{tail.join('. ')}</em>}</span></h1>
+ <Field/>{cup}
+ <div className="v-actions"><p>{d?brands[slug][8]:'Single-estate coffee from the hills of Karnataka, roasted in Bengaluru.'}</p><button className="v-btn" onClick={()=>jump('selection')}>{d?d.action:'Explore our coffee'} <ArrowRight/></button><button className="v-btn ghost" disabled={!!d&&!store&&hide.length===menu.length} onClick={()=>d?(store?open('Bag'):choose(Math.max(0,menu.findIndex((_,i)=>!hide.includes(i))))):jump('story')}>{d?d.cta:"Discover our story"} <ArrowRight/></button></div>
+ <div className="v-origin">{d?<><small>— {d.feature[0]}</small><h3>{d.feature[1]}</h3>{d.feature[2]}<hr/><i>{d.feature[3]}</i><p>{d.feature[4]}</p></>:<><small>— On the bar today</small><h3>Chikkamagaluru</h3>Washed arabica · 1,350 m<hr/><i>Cocoa, jaggery, red cherry</i><p>18 g &nbsp; → &nbsp; 36 g &nbsp; · &nbsp; 93 °C</p></>}</div>
+ <div className="v-edge"><button onClick={()=>jump('selection')}><ArrowDown/> Scroll to explore</button><small>{d?d.edge:'Roasted in-house every Tuesday'}</small></div>
+ <svg className="v-wave" viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden><path fill="#f2e9d8" d="M0 32Q240 -20 520 20T1000 12V51H0Z"/></svg>
+ </section>
+ <section className="v-menu" id="selection" tabIndex={-1}>
+ <div className="v-head"><h2>{d?.menu[0]||'Pulled.'}<br/>{d?.menu[1]||'Poured.'}<br/><em>{d?.menu[2]||'Perfected.'}</em></h2><div><p>{d?d.intro:'Six ways to enjoy our house roast. Choose a cup to plan your visit.'}</p>{!d&&<button onClick={()=>open('QR menu')}>QR menu ↗</button>}</div></div>
+  {store?<div className="concept earth-theory v-shop">{children}</div>:<>
+ <div className="v-filters">{['All',...new Set(menu.map(m=>m[2]))].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}{food&&<select aria-label="Diet" value={diet} onChange={e=>setDiet(e.target.value)}><option>All</option><option>Veg</option><option>Non-veg</option></select>}</div>
+ <div className="v-grid">{menu.map(([drink,price,group,desc],i)=>hide.includes(i)||(tab==='All'&&diet==='All'?i>=6:(tab!=='All'&&group!==tab)||(diet!=='All'&&desc.includes('Non-veg')!==(diet==='Non-veg')))?null:<button key={drink} onClick={()=>choose(i)}><img loading="lazy" src={photo(salon&&i===6?8:salon&&i===1?2:salon&&i===2?1:i>5?i%6:i)} alt=""/><strong>{drink}<b>₹{price}</b></strong><p>{desc}</p></button>)}</div>
+ {!gym&&<details><summary>{salon?'All services':'Full menu & kitchen'}</summary>{menu.map(([n,p],i)=>hide.includes(i)?null:<button key={n} onClick={()=>choose(i)}>{n}<span>₹{p} ↗</span></button>)}</details>}</>}
+ </section>
+ <section id="journey" tabIndex={-1} className="v-intro"><img loading="lazy" src={photo(6)} alt=""/><h2>{d?.journey[0]||'From the'}<br/>{d?.journey[1]||'bean to the'}<br/><em>{d?.journey[2]||'perfect cup.'}</em></h2></section>
+ <section className="v-journey" id="v-track"><div className="v-stage">
+ <Field count={96}/>{cup}
+ <nav aria-label="Journey">{chapters.map(([n],i)=><button key={n} aria-current={step===i?'step':undefined} onClick={()=>chapter(i)}>0{i+1} &nbsp; {n}</button>)}</nav>
+ <div className="v-copy">{chapters.map(([name,desc,note],i)=><article id={'v-step'+i} tabIndex={-1} key={name} className={step===i?'current':''}><small>0{i+1} &nbsp; / &nbsp; 05</small><h2>{name}</h2><p>{desc}</p><code>{note}</code>{i===2&&<figure><img loading="lazy" src={photo(6)} alt=""/><i>{d?d.detail:'Still warm, with the first trace of oil on the surface.'}</i></figure>}</article>)}</div>
+ </div></section>
+ <section className="v-story" id="story" tabIndex={-1}><h2>{d?.story[0]||'Every cup has'}<br/><em>{d?.story[1]||'a story.'}</em></h2>
+ <div><figure><img loading="lazy" src={photo(d?7:4)} alt=""/><img loading="lazy" src={photo(0)} alt=""/></figure><div><small>{place}</small>{d?<><p>{d.body[0]}</p><p>{d.body[1]}</p><blockquote>{d.quote}</blockquote></>:<><p>We started with a hand grinder and a shelf just wide enough for two cups. The first people to pull up a chair were our neighbours.</p><p>Today we roast a little more coffee. We still taste the first shot together before we open the doors.</p><blockquote>“We know the second cup is right when the first one disappears before it cools.”</blockquote></>}<button onClick={()=>open('WhatsApp preview')}>WhatsApp enquiry ↗</button></div></div>
+ <div className="v-dates">{(d?.dates||['2014|Our first counter','2017|A room for roasting','2021|Our first estate partnership','2026|A longer table in Indiranagar']).map(d=><div key={d}><h3>{d.split('|')[0]}</h3>{d.split('|')[1]}</div>)}</div></section>
+ <section id="pours" tabIndex={-1}><div className="v-head"><h2><small>— Specialty</small>{d?.signature[0]||'Signature'}<br/><em>{d?.signature[1]||'pours.'}</em></h2><p>{d?d.caption:'Three favourites from the bar, each finished by hand.'}</p></div>
+ <div className="v-rail"><div><div className="v-strip">{(d?.ids||[1,2,3]).map((i,k)=><article key={i}><div><small>0{k+1} &nbsp; / &nbsp; 03 &nbsp; — &nbsp; {d?'Selection':'Signature pour'}</small><h2>{menu[i][0]}</h2><p>{menu[i][3]}</p><code>{d?.units[k]||['180 ml','250 ml','240 ml'][k]} &nbsp; / &nbsp; ₹{menu[i][1]}</code><button onClick={()=>jump('hours')}>View opening hours ↘</button></div><figure><img loading="lazy" src={product(i,k)} alt={menu[i][0]}/></figure></article>)}</div></div></div></section>
+ <section className="v-visit" id="visit" tabIndex={-1}><Field/><h2>{d?.visit[0]||'Your cup is'} <em>{d?.visit[1]||'waiting.'}</em></h2>{cup}<div><button className="v-btn" onClick={()=>jump('hours')}>Opening hours ↓</button>{hide.length<menu.length&&<button className="v-btn ghost" onClick={()=>choose(menu.findIndex((_,i)=>!hide.includes(i)))}>{d?.cta||'Book a table'} ↗</button>}</div></section>
+ <footer id="hours" tabIndex={-1}><div className="v-cols"><div>{mark}<p>{d?d.footer:'Small batches, careful hands and a seat at the bar in Bengaluru.'}</p><button onClick={()=>open('Personalise')}>Personalise demo ↗</button></div><div><small>Explore</small>{nav}</div><div><small>Find us</small><p>{place}<br/>India</p><button onClick={()=>open('WhatsApp preview')}>WhatsApp preview ↗</button></div><div><small>Opening hours · IST</small>{['Mon – Fri','Saturday','Sunday'].map((day,i)=><p key={day}>{day}<span>{d?.hours[0]||['07:00–19:00','08:00–20:00','08:00–17:00'][i]}</span></p>)}</div></div>
+ <div className="v-word" aria-hidden>{d?.word||name}</div><div className="v-base"><button onClick={back}>← Rayzr Studio</button><span>© 2026 · Fictional demo</span><button onClick={quote}>Get a similar site ↗</button><button onClick={()=>jump('v-top')}>Back to top ↑</button></div></footer>
+ </div>
+}

@@ -1298,14 +1298,13 @@ export function SpiralShowcaseExperience({ config }: { config: SpiralShowcaseCon
     const resizeAll = () => {
       const W = window.innerWidth;
       const H = window.innerHeight;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      isSmall = window.matchMedia('(max-width: 819px), (orientation: portrait) and (max-width: 1024px)').matches;
+      const dpr = Math.min(isSmall ? 1.5 : 2, window.devicePixelRatio || 1);
 
       ribRenderer.setPixelRatio(dpr);
       ribRenderer.setSize(W, H, false);
       ringRenderer.setPixelRatio(dpr);
       ringRenderer.setSize(W, H, false);
-
-      isSmall = window.matchMedia('(max-width: 819px), (orientation: portrait) and (max-width: 1024px)').matches;
       let ox = 0;
       let oy = 0;
       if (!isSmall) {

@@ -211,7 +211,7 @@ footer.bar{height:auto;padding:44px 0;border-top:1px solid #ffffff33;gap:20px;fl
 .tools{font-size:13px;gap:14px}
 footer.bar span{width:100%}
 }
-@media(prefers-reduced-motion:reduce),(pointer:coarse){.stage .laptop,.stage .hand{transform:none}}
+@media(prefers-reduced-motion:reduce){.stage .laptop,.stage .hand{transform:none}}
 
 
 #contact label.block{padding:0;border:0}
@@ -228,7 +228,7 @@ footer.bar span{width:100%}
 @media(min-width:851px) and (max-width:1200px){.splash{min-height:min(78svh,72vw)}.stage{padding-left:4%}}
 @media(min-width:600px) and (max-width:850px){.lead h1{font-size:12vw}.stage{width:79%;margin-right:3%}.splash{padding:6vw 0}.pager{margin-top:6%}.story h3{font-size:70px}.layout{padding-block:9vw}.plans{grid-template-columns:repeat(3,1fr);gap:18px}.plan ul{font-size:14px}.price{font-size:35px}.plan h3{font-size:21px}.plan .cta{padding:12px;font-size:12px}.plan small{display:block}}
 @media(max-width:540px){.case0 .layout,.case2 .layout{gap:20px}.stage .hand{bottom:-5%}.lead .actions{gap:14px}.tools button,.tools a{font-size:12px}}
-@media(prefers-reduced-motion:no-preference) and (hover:hover){.stage .laptop{transform:rotateY(calc(-10deg + var(--turn,0deg))) rotateZ(-2deg) translateY(var(--drift,0px))}.stage .hand{transform:rotateZ(3deg) translateY(calc(-1 * var(--drift,0px)))}}
+@media(prefers-reduced-motion:no-preference){.stage .laptop{transform:rotateY(calc(-10deg + var(--turn,0deg))) rotateZ(-2deg) translateY(var(--drift,0px))}.stage .hand{transform:rotateZ(3deg) translateY(calc(-1 * var(--drift,0px)))}}
 @media(forced-colors:active){.lead em{color:CanvasText}}
 
 @media(min-width:1500px) and (max-height:960px){

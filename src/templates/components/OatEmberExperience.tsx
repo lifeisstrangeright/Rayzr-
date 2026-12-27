@@ -52,7 +52,10 @@ function sampleKnots(t: number, knots: [number, number][]): number {
 const isSoftwareGl = (() => {
   if (typeof document === 'undefined') return false;
   try {
-    const gl = document.createElement('canvas').getContext('webgl2');
+    const c = document.createElement('canvas');
+    const gl =
+      (c.getContext('webgl2') as WebGL2RenderingContext | null) ||
+      (c.getContext('webgl') as WebGLRenderingContext | null);
     if (!gl) return true;
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
@@ -450,6 +453,7 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
   const streamRef = useRef<HTMLCanvasElement>(null);
   const filmSectionRef = useRef<HTMLElement>(null);
   const filmCanvasRef = useRef<HTMLCanvasElement>(null);
+  const filmFallbackRef = useRef<HTMLDivElement>(null);
   const ribCanvasRef = useRef<HTMLCanvasElement>(null);
   const cremaRef = useRef<HTMLDivElement>(null);
   const headlineRef = useRef<HTMLDivElement>(null);
@@ -497,6 +501,7 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
     let introStartMs = 0;
     let introCurrentFt = reduce ? 0.84 : 0;
     let introRunning = false;
+    let requestMainRender = () => {};
 
     const triggerEntrance = () => {
       if (entranceStarted || disposed) return;
@@ -534,6 +539,7 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
         });
         introRunning = true;
         introStartMs = 0;
+        requestMainRender();
       }
     };
 
@@ -846,7 +852,8 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
       triggerEntrance();
     }
 
-    // ── Section 1: WebGL Chroma-keyed Film + Frame Cache ──
+    // ── Section 1: WebGL Chroma-keyed Film + 2D Fallback + Frame Cache ──
+    const filmFallbackEl = filmFallbackRef.current;
     const fgl = filmCanvas.getContext('webgl', {
       alpha: true,
       premultipliedAlpha: true,
@@ -857,6 +864,17 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
 
     let filmTex: WebGLTexture | null = null;
     let filmProg: WebGLProgram | null = null;
+    let uTexLoc: WebGLUniformLocation | null = null;
+    let uUvScaleLoc: WebGLUniformLocation | null = null;
+    let uUvOffsetLoc: WebGLUniformLocation | null = null;
+    let useWebglFilm = false;
+    let hasDrawnFilmFrame = false;
+
+    // 2D chroma-key fallback buffers (only allocated if WebGL fails/is lost)
+    let fallback2dCtx: CanvasRenderingContext2D | null = null;
+    let keyCanvas: HTMLCanvasElement | null = null;
+    let keyCtx: CanvasRenderingContext2D | null = null;
+
     if (fgl) {
       const vsSrc = `
         attribute vec2 p;
@@ -882,36 +900,63 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
         }
       `;
       const compile = (type: number, src: string) => {
-        const s = fgl.createShader(type)!;
+        const s = fgl.createShader(type);
+        if (!s) return null;
         fgl.shaderSource(s, src);
         fgl.compileShader(s);
+        if (!fgl.getShaderParameter(s, fgl.COMPILE_STATUS)) {
+          fgl.deleteShader(s);
+          return null;
+        }
         return s;
       };
-      filmProg = fgl.createProgram()!;
-      fgl.attachShader(filmProg, compile(fgl.VERTEX_SHADER, vsSrc));
-      fgl.attachShader(filmProg, compile(fgl.FRAGMENT_SHADER, fsSrc));
-      fgl.linkProgram(filmProg);
-      fgl.useProgram(filmProg);
+      const vs = compile(fgl.VERTEX_SHADER, vsSrc);
+      const fs = compile(fgl.FRAGMENT_SHADER, fsSrc);
+      const prog = fgl.createProgram();
+      if (vs && fs && prog) {
+        fgl.attachShader(prog, vs);
+        fgl.attachShader(prog, fs);
+        fgl.linkProgram(prog);
+        if (fgl.getProgramParameter(prog, fgl.LINK_STATUS)) {
+          filmProg = prog;
+          fgl.useProgram(filmProg);
+          uTexLoc = fgl.getUniformLocation(filmProg, 'tex');
+          uUvScaleLoc = fgl.getUniformLocation(filmProg, 'uvScale');
+          uUvOffsetLoc = fgl.getUniformLocation(filmProg, 'uvOffset');
 
-      const buf = fgl.createBuffer();
-      fgl.bindBuffer(fgl.ARRAY_BUFFER, buf);
-      fgl.bufferData(fgl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), fgl.STATIC_DRAW);
-      const locP = fgl.getAttribLocation(filmProg, 'p');
-      fgl.enableVertexAttribArray(locP);
-      fgl.vertexAttribPointer(locP, 2, fgl.FLOAT, false, 0, 0);
+          const buf = fgl.createBuffer();
+          fgl.bindBuffer(fgl.ARRAY_BUFFER, buf);
+          fgl.bufferData(fgl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), fgl.STATIC_DRAW);
+          const locP = fgl.getAttribLocation(filmProg, 'p');
+          fgl.enableVertexAttribArray(locP);
+          fgl.vertexAttribPointer(locP, 2, fgl.FLOAT, false, 0, 0);
 
-      filmTex = fgl.createTexture();
-      fgl.bindTexture(fgl.TEXTURE_2D, filmTex);
-      fgl.texParameteri(fgl.TEXTURE_2D, fgl.TEXTURE_MIN_FILTER, fgl.LINEAR);
-      fgl.texParameteri(fgl.TEXTURE_2D, fgl.TEXTURE_MAG_FILTER, fgl.LINEAR);
-      fgl.texParameteri(fgl.TEXTURE_2D, fgl.TEXTURE_WRAP_S, fgl.CLAMP_TO_EDGE);
-      fgl.texParameteri(fgl.TEXTURE_2D, fgl.TEXTURE_WRAP_T, fgl.CLAMP_TO_EDGE);
-      fgl.enable(fgl.BLEND);
-      fgl.blendFunc(fgl.ONE, fgl.ONE_MINUS_SRC_ALPHA);
+          filmTex = fgl.createTexture();
+          fgl.activeTexture(fgl.TEXTURE0);
+          fgl.bindTexture(fgl.TEXTURE_2D, filmTex);
+          fgl.texParameteri(fgl.TEXTURE_2D, fgl.TEXTURE_MIN_FILTER, fgl.LINEAR);
+          fgl.texParameteri(fgl.TEXTURE_2D, fgl.TEXTURE_MAG_FILTER, fgl.LINEAR);
+          fgl.texParameteri(fgl.TEXTURE_2D, fgl.TEXTURE_WRAP_S, fgl.CLAMP_TO_EDGE);
+          fgl.texParameteri(fgl.TEXTURE_2D, fgl.TEXTURE_WRAP_T, fgl.CLAMP_TO_EDGE);
+          if (uTexLoc) fgl.uniform1i(uTexLoc, 0);
+          fgl.pixelStorei(fgl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+          fgl.enable(fgl.BLEND);
+          fgl.blendFunc(fgl.ONE, fgl.ONE_MINUS_SRC_ALPHA);
+          useWebglFilm = true;
+        }
+      }
     }
+
+    const onFilmContextLost = (e: Event) => {
+      e.preventDefault();
+      useWebglFilm = false;
+      requestMainRender();
+    };
+    filmCanvas.addEventListener('webglcontextlost', onFilmContextLost);
 
     const startStill = new Image();
     startStill.crossOrigin = 'anonymous';
+    let triedRawStill = false;
     startStill.src = START_STILL_URL;
 
     const frameBlobs = new Map<number, Blob>();
@@ -947,7 +992,11 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
           capCanvas.width = tw;
           capCanvas.height = th;
         }
-        capCtx.drawImage(vid, 0, 0, tw, th);
+        try {
+          capCtx.drawImage(vid, 0, 0, tw, th);
+        } catch {
+          return;
+        }
         capCanvas.toBlob(
           (blob) => {
             if (blob && !disposed) {
@@ -971,7 +1020,16 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
 
       if ('requestVideoFrameCallback' in vid) {
         (vid as HTMLVideoElement & { requestVideoFrameCallback: (cb: typeof onFrame) => number }).requestVideoFrameCallback(onFrame);
+      } else {
+        const vidFallback: HTMLVideoElement = vid;
+        vidFallback.addEventListener('timeupdate', () => {
+          captureFrame(Math.floor(vidFallback.currentTime * 25));
+        });
       }
+      vid.addEventListener('loadeddata', () => {
+        captureFrame(Math.floor(vid.currentTime * 25));
+        requestMainRender();
+      });
       vid.play().catch(() => {});
     };
 
@@ -981,15 +1039,29 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
         requestMainRender();
       }
     };
+    startStill.onerror = () => {
+      if (disposed) return;
+      if (!triedRawStill) {
+        triedRawStill = true;
+        startStill.src = START_STILL_RAW;
+      }
+    };
     grabVideoFrames();
+
+    const isValidBitmap = (bm: ImageBitmap | undefined): bm is ImageBitmap =>
+      !!bm && bm.width > 0 && bm.height > 0;
 
     const lookupBitmap = (ft: number): TexImageSource | null => {
       const want = Math.max(0, Math.min(129, Math.round(ft * 25)));
-      if (bitmapLru.has(want)) {
-        const bm = bitmapLru.get(want)!;
+      // Keep the crisp hero cup still at rest until user scrolls or intro advances
+      if (want <= 1 && startStill.complete && startStill.naturalWidth > 0) {
+        return startStill;
+      }
+      const existing = bitmapLru.get(want);
+      if (isValidBitmap(existing)) {
         bitmapLru.delete(want);
-        bitmapLru.set(want, bm);
-        return bm;
+        bitmapLru.set(want, existing);
+        return existing;
       }
       if (frameBlobs.has(want)) {
         const blob = frameBlobs.get(want)!;
@@ -1014,7 +1086,8 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
       // Nearest cached bitmap fallback
       let bestKey = -1;
       let bestDist = Infinity;
-      bitmapLru.forEach((_, k) => {
+      bitmapLru.forEach((bm, k) => {
+        if (!isValidBitmap(bm)) return;
         const d = Math.abs(k - want);
         if (d < bestDist) {
           bestDist = d;
@@ -1023,18 +1096,88 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
       });
       if (bestKey >= 0) return bitmapLru.get(bestKey)!;
       if (startStill.complete && startStill.naturalWidth > 0) return startStill;
+      if (hiddenVideo && hiddenVideo.readyState >= 2 && hiddenVideo.videoWidth > 0) return hiddenVideo;
       return drawnSource;
     };
 
+    const revealFilmLayer = () => {
+      if (hasDrawnFilmFrame) return;
+      hasDrawnFilmFrame = true;
+      filmCanvas.style.opacity = '1';
+      if (filmFallbackEl) filmFallbackEl.style.opacity = '0';
+    };
+
+    const drawFilmFallback2D = (src: TexImageSource, sw: number, sh: number, uvScaleX: number, uvScaleY: number, uvOffX: number, uvOffY: number) => {
+      if (!fallback2dCtx) fallback2dCtx = filmCanvas.getContext('2d');
+      if (!fallback2dCtx || filmCanvas.width === 0 || filmCanvas.height === 0) return;
+
+      const kw = Math.min(640, sw);
+      const kh = Math.max(1, Math.round((sh / sw) * kw));
+      if (!keyCanvas) {
+        keyCanvas = document.createElement('canvas');
+        keyCtx = keyCanvas.getContext('2d', { willReadFrequently: true });
+      }
+      if (!keyCtx || !keyCanvas) return;
+      if (keyCanvas.width !== kw || keyCanvas.height !== kh) {
+        keyCanvas.width = kw;
+        keyCanvas.height = kh;
+      }
+      if (typeof ImageData !== 'undefined' && src instanceof ImageData) return;
+      try {
+        keyCtx.drawImage(src as CanvasImageSource, 0, 0, kw, kh);
+        const imgData = keyCtx.getImageData(0, 0, kw, kh);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i] / 255;
+          const g = d[i + 1] / 255;
+          const b = d[i + 2] / 255;
+          const m = Math.max(r, b);
+          const a = 1 - smooth((g - m - 0.06) / 0.26);
+          const cg = Math.min(g, Math.min(m * 0.96, (r + b) * 0.5 + 0.05));
+          d[i + 1] = Math.round(cg * 255);
+          d[i + 3] = Math.round(a * 255);
+        }
+        keyCtx.putImageData(imgData, 0, 0);
+      } catch {
+        return;
+      }
+
+      fallback2dCtx.fillStyle = '#F2ECE4';
+      fallback2dCtx.fillRect(0, 0, filmCanvas.width, filmCanvas.height);
+      fallback2dCtx.drawImage(
+        keyCanvas,
+        uvOffX * kw,
+        uvOffY * kh,
+        uvScaleX * kw,
+        uvScaleY * kh,
+        0,
+        0,
+        filmCanvas.width,
+        filmCanvas.height
+      );
+      revealFilmLayer();
+    };
+
     const drawFilmFrame = (ft: number, q: number) => {
-      if (!fgl || !filmProg || !filmTex) return;
       const src = reduce ? startStill : lookupBitmap(ft);
       if (!src) return;
       const sw =
-        src instanceof HTMLImageElement ? src.naturalWidth : src instanceof ImageBitmap ? src.width : 1920;
+        src instanceof HTMLImageElement
+          ? src.naturalWidth
+          : src instanceof ImageBitmap
+            ? src.width
+            : src instanceof HTMLVideoElement
+              ? src.videoWidth
+              : 1920;
       const sh =
-        src instanceof HTMLImageElement ? src.naturalHeight : src instanceof ImageBitmap ? src.height : 1080;
-      if (!sw || !sh) return;
+        src instanceof HTMLImageElement
+          ? src.naturalHeight
+          : src instanceof ImageBitmap
+            ? src.height
+            : src instanceof HTMLVideoElement
+              ? src.videoHeight
+              : 1080;
+      if (!sw || !sh || filmCanvas.width === 0 || filmCanvas.height === 0) return;
 
       const W = filmCanvas.clientWidth || window.innerWidth;
       const H = filmCanvas.clientHeight || window.innerHeight;
@@ -1053,15 +1196,23 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
         vortexShift = (0.5 - (uvOffX + uvScaleX / 2)) / uvScaleX;
       } else {
         uvScaleY = srcAspect / dstAspect;
-        const focusY = portrait ? 0.62 : 0.5;
+        const focusY = portrait ? 0.62 : 0.56;
         uvOffY = clamp(focusY - uvScaleY / 2, 0, 1 - uvScaleY);
         vortexShift = 0;
       }
 
+      if (!useWebglFilm || !fgl || !filmProg || !filmTex || fgl.isContextLost()) {
+        drawFilmFallback2D(src, sw, sh, uvScaleX, uvScaleY, uvOffX, uvOffY);
+        return;
+      }
+
+      fgl.viewport(0, 0, filmCanvas.width, filmCanvas.height);
       fgl.useProgram(filmProg);
-      fgl.uniform2f(fgl.getUniformLocation(filmProg, 'uvScale'), uvScaleX, uvScaleY);
-      fgl.uniform2f(fgl.getUniformLocation(filmProg, 'uvOffset'), uvOffX, uvOffY);
+      fgl.activeTexture(fgl.TEXTURE0);
       fgl.bindTexture(fgl.TEXTURE_2D, filmTex);
+      if (uTexLoc) fgl.uniform1i(uTexLoc, 0);
+      if (uUvScaleLoc) fgl.uniform2f(uUvScaleLoc, uvScaleX, uvScaleY);
+      if (uUvOffsetLoc) fgl.uniform2f(uUvOffsetLoc, uvOffX, uvOffY);
       try {
         fgl.texImage2D(fgl.TEXTURE_2D, 0, fgl.RGBA, fgl.RGBA, fgl.UNSIGNED_BYTE, src);
       } catch {
@@ -1098,6 +1249,7 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
       fgl.clearColor(0.949, 0.925, 0.894, 1);
       fgl.clear(fgl.COLOR_BUFFER_BIT);
       fgl.drawArrays(fgl.TRIANGLE_STRIP, 0, 4);
+      revealFilmLayer();
     };
 
     // ── Section 1: 3D Spoke Tags (#ribCanvas) ──
@@ -1522,7 +1674,9 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
     const resizeAll = () => {
       const W = window.innerWidth;
       const H = window.innerHeight;
-      const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      curSmall = W <= 819 || (W <= 1024 && H > W);
+      setIsSmall(curSmall);
+      const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, curSmall ? 1.5 : 2);
 
       // Film & stream canvases
       filmCanvas.width = Math.round(W * dpr);
@@ -1535,11 +1689,10 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
       streamCanvas.height = Math.round((navH + 6) * dpr);
 
       // Ribs canvas
+      ribRenderer.setPixelRatio(dpr);
       ribRenderer.setSize(W, H, false);
 
       // Ring canvas & camera framing
-      curSmall = W <= 819 || (W <= 1024 && H > W);
-      setIsSmall(curSmall);
       if (curSmall) {
         curRU = Math.min(W / 620, H / 960);
         curOX = (W - 620 * curRU) / 2;
@@ -1555,6 +1708,7 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
       root.style.setProperty('--oy', `${curOY}px`);
       setFrameVars({ r: curRU, ox: curOX, oy: curOY });
 
+      ringRenderer.setPixelRatio(dpr);
       ringRenderer.setSize(W, H, false);
       ringCam.aspect = W / H;
       const d = H / curRU / 2 / Math.tan(THREE.MathUtils.degToRad(12));
@@ -1568,7 +1722,7 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
     };
 
     let renderQueued = false;
-    const requestMainRender = () => {
+    requestMainRender = () => {
       if (renderQueued || disposed) return;
       renderQueued = true;
       mainRaf = requestAnimationFrame(renderTick);
@@ -1607,6 +1761,11 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
       const dv = tr > 6.94 ? smooth(seg(tr, 6.94, 8.3)) : 0;
       filmCanvas.style.transform = `scale(${1 + 0.22 * dv})`;
       filmCanvas.style.filter = `brightness(${1 - 0.38 * dv}) saturate(${1 + 0.25 * dv})`;
+      if (filmFallbackEl && !hasDrawnFilmFrame) {
+        filmFallbackEl.style.transform = curSmall
+          ? `scale(${1 + 0.12 * dv})`
+          : `translateY(-48%) scale(${1 + 0.12 * dv})`;
+      }
 
       // Headline & CREMA outline
       if (headlineRef.current) {
@@ -1826,6 +1985,7 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('pointerup', onPointerUp);
       ringCanvas.removeEventListener('pointerdown', onPointerDown);
+      filmCanvas.removeEventListener('webglcontextlost', onFilmContextLost);
       if (hiddenVideo) {
         hiddenVideo.pause();
         hiddenVideo.remove();
@@ -1938,6 +2098,9 @@ export function OatEmberExperience({ onOpenQr }: OatEmberExperienceProps) {
       {/* Section 1: Scroll-scrubbed Film */}
       <section ref={filmSectionRef} className="oe-film" aria-label="Pour in Spirals coffee film">
         <div className="oe-film-stage">
+          <div ref={filmFallbackRef} className="oe-film-fallback" aria-hidden="true">
+            <img src="/art/daily_grind_pourover.webp" alt="" />
+          </div>
           <canvas ref={filmCanvasRef} className="oe-film-canvas" />
           <div ref={cremaRef} className="oe-crema" aria-hidden="true">
             CREMA

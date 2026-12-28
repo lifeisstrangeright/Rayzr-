@@ -1,75 +1,77 @@
 import {useEffect,useRef,useState} from 'react'
-import {ArrowDown,ArrowRight,ArrowLeft} from 'lucide-react'
-import './cafePour.css'
+import {Bell,Search,ArrowDown,ArrowLeft,ArrowRight,X} from 'lucide-react'
+import {mount} from './spiral'
 
-type Props={line:string,menu:ReadonlyArray<readonly [string,number,...unknown[]]>,hide:number[],images:Record<string,string>,choose:(i:number)=>void,jump:(id:string)=>void}
-const ease=(x:number,a:number,b:number)=>{
- const t=Math.max(0,Math.min(1,(x-a)/(b-a)))
- return t*t*(3-2*t)
-}
 
-export default function CafePour({line,menu,hide,images,choose,jump}:Props){
- const scene=useRef<HTMLDivElement>(null)
- const [selected,select]=useState(0),start=useRef(0)
+type Props={line:string,name:string,category:string,logo:string,back:()=>void,open:(s:string)=>void,menu:ReadonlyArray<readonly [string,number,...unknown[]]>,hide:number[],images:Record<string,string>,choose:(i:number)=>void,jump:(id:string)=>void}
+
+export default function CafePour({line,name,category,logo,menu,hide,images,choose,jump,open,back}:Props){
+ const scene=useRef<HTMLDivElement>(null),dialog=useRef<HTMLDialogElement>(null)
+ const api=useRef<ReturnType<typeof mount>|null>(null)
+ const [selected,select]=useState(0),[panel,setPanel]=useState(''),[term,setTerm]=useState('')
  const ids=[1,7,13,3,10,14].filter(i=>!hide.includes(i))
  if(!ids.length)menu.forEach((_,i)=>{if(ids.length<6&&!hide.includes(i))ids.push(i)})
  const n=ids.length,index=selected%n||0,item=menu[ids[index]]
- const move=(step:number)=>{if(n)select((index+step+n)%n)}
+ const keys=ids.join(',')
+ const move=(step:number)=>api.current?.move(step)
+ const show=(key:string)=>{setPanel(key);setTerm('');dialog.current?.showModal()}
+ const close=()=>dialog.current?.close()
  useEffect(()=>{
-  const el=scene.current!,hero=el.parentElement!,track=hero.parentElement!
-  const intro=el.querySelector<HTMLElement>('.cp-title')!,ring=el.querySelector<HTMLElement>('.cp-menu')!
-  let raf=0,last=-1
-  function draw(){
-   raf=0
-   const box=track.getBoundingClientRect(),still=!!el.closest('.v-still')
-   const p=still?0:Math.max(0,Math.min(1,-box.top/Math.max(1,box.height-hero.offsetHeight)))
-   if(last===p&&!still&&p!==0)return
-   last=p
-   const set=(key:string,v:number)=>el.style.setProperty('--'+key,String(v))
-   set('retreat',ease(p,.015,.22))
-   set('zoom',ease(p,0,.42));set('night',ease(p,.19,.46))
-   set('closeup',ease(p,.14,.67));set('pass',ease(p,.35,.47));set('brew',ease(p,.35,.47))
-   set('slide',ease(p,.4,.58));set('close',ease(p,.44,.83));set('notes',ease(p,.44,.57)-ease(p,.69,.81))
-   set('iris',ease(p,.74,.93));set('land',still?1:ease(p,.77,.97))
-   set('meter',p)
-   intro.inert=!still&&p>.14;ring.inert=!still&&p<.91
-  }
-  const schedule=()=>{if(!raf)raf=requestAnimationFrame(draw)}
-  const observer=new ResizeObserver(schedule);observer.observe(track)
-  window.addEventListener('scroll',schedule,{passive:true});draw()
-  return ()=>{observer.disconnect();cancelAnimationFrame(raf);window.removeEventListener('scroll',schedule)}
- },[])
- const [title,...rest]=line.split('. ')
- return <div ref={scene} className="cp">
-  <div className="cp-title">
-   <small>Indiranagar · Bengaluru</small>
-   <h1>{title}{rest.length>0&&'.'}<em>{rest.join('. ')}</em></h1>
-   <button className="v-btn" onClick={()=>jump('selection')}>Explore the menu <ArrowRight/></button>
-  </div>
-  <div className="cp-film" aria-hidden="true">
-   <div className="cp-cup"><img src="/art/cup.webp" alt="" fetchPriority="high"/></div>
-   <div className="cp-roast"><img src="/art/pour1.webp" alt="" loading="lazy"/></div>
-   {[[9,81,34,0],[86,31,47,1],[70,95,35,2],[30,119,59,3],[94,89,25,0],[13,51,21,2],[54,140,18,1]].map(([x,y,w,i],k)=><i key={k} className="cp-bean" style={{left:x+'%',top:y+'%',width:w*.35+'vmin',rotate:(k*68)+'deg',backgroundPosition:(i%2)*100+'% '+(i>1?100:0)+'%',transform:'translate(-50%,calc(-'+(y+30)+'svh * var(--closeup,0))) rotate(calc(95deg * var(--zoom)))'}}/>)}
-   <div className="cp-notes"><small>Chikkamagaluru · Medium roast</small><strong>House<br/><em>cappuccino.</em></strong><span>Double espresso · Silky foam</span></div>
-  </div>
-  <div className="cp-hint"><ArrowDown/> Scroll to discover</div>
-  <div className="cp-menu" role="region" aria-label="Popular menu items" onKeyDown={e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(e.key==='ArrowRight'?1:-1)}}}>
-   <h2>Popular <em>picks.</em></h2>
-   {item&&<><div className="cp-wheel" onTouchStart={e=>start.current=e.touches[0].clientX} onTouchEnd={e=>{const delta=start.current-e.changedTouches[0].clientX;if(Math.abs(delta)>40)move(Math.sign(delta))}}>
-    {ids.map((id,i)=>{
-     const pos=(i-index+n+Math.floor(n/2))%n-Math.floor(n/2)
-     return <button key={id} className="cp-card" tabIndex={pos===0?0:-1} aria-hidden={Math.abs(pos)>1} aria-label={(pos?'Show ':'Select ')+menu[id][0]} data-place={Math.max(-2,Math.min(2,pos))} onClick={()=>pos?select(i):choose(id)}>
-      <img src={'/art/'+images[menu[id][0]]+'.webp'} alt="" loading="lazy"/>
-     </button>
-    })}
+  select(0)
+  const controller=mount(scene.current,ids.map(i=>({title:menu[i][0],price:menu[i][1],img:'/art/'+images[menu[i][0]]+'.webp'})),name,select)
+  api.current=controller
+  return ()=>{controller.destroy();api.current=null}
+ },[keys,name])
+ const original=line==='More than coffee. It’s an experience.'
+ return <div ref={scene} className="spiral">
+  <div className="vc-stage">
+   <canvas className="vc-base"/><canvas className="vc-film"/>
+   <div className="vc-outline" aria-hidden>CREMA</div>
+   <div className="vc-heading">
+    <h1>{original?<><b>POUR IN</b><b>SPIRALS.</b></>:<b>{line}</b>}</h1>
+    <p>93°C · 9 BAR · 28 SEC</p>
    </div>
-   <div className="cp-detail">
-    {n>1&&<button aria-label="Previous pick" onClick={()=>move(-1)}><ArrowLeft/></button>}
-    <button className="cp-order" onClick={()=>choose(ids[index])} aria-live="polite">{item[0]}<small>₹{item[1]} · Select item ↗</small></button>
-    {n>1&&<button aria-label="Next pick" onClick={()=>move(1)}><ArrowRight/></button>}
-   </div></>}
-   <button className="cp-full" onClick={()=>jump('selection')}>Full menu <ArrowDown/></button>
+   <div className="vc-spokes" aria-hidden/>
   </div>
-  <div className="cp-meter"/>
+  <section className="vc-ring" aria-label="Popular menu items">
+   <div className="vc-model"/>
+   <div className="vc-fallback">{item&&<img src={'/art/'+images[item[0]]+'.webp'} alt={item[0]}/>}</div>
+   <i className="bean a"/><i className="bean b"/><i className="bean c"/>
+   {item&&<>
+    <svg className="vc-arcs" viewBox="0 0 1440 728" aria-hidden="true">
+     <defs><path id="arcA" d="M310,340 Q420,264 564,258"/><path id="arcB" d="M875,258 Q1010,268 1130,340"/></defs>
+     {n>1&&[-1,1].map(i=><text key={i} textAnchor="middle"><textPath href={i<0?'#arcA':'#arcB'} startOffset="50%">{menu[ids[(index+n+i)%n]][0]}</textPath></text>)}
+    </svg>
+    <div className="vc-dots">{ids.map((id,i)=><button key={id} aria-label={'Show '+menu[id][0]} aria-pressed={i===index} onClick={()=>move((i-index+n+Math.floor(n/2))%n-Math.floor(n/2))}/>)}</div>
+    <div className="vc-caption">
+     {n>1&&<button aria-label="Previous pick" onClick={()=>move(-1)}><ArrowLeft/></button>}
+     <button className="vc-pick" aria-live="polite" onClick={()=>choose(ids[index])}>{item[0]} · ₹{item[1]}</button>
+     {n>1&&<button aria-label="Next pick" onClick={()=>move(1)}><ArrowRight/></button>}
+    </div>
+    <button className="vc-taste" onClick={()=>choose(ids[index])}>Taste the Spiral ↗</button>
+   </>}
+   <button className="vc-menu" onClick={()=>jump('selection')}>Full menu <ArrowDown/></button>
+  </section>
+  <div className="vc-nav">
+   <div className="vc-logo"><button onClick={()=>jump('v-top')}>{logo?<img src={logo} alt={name}/>:name}<small>{category}</small></button></div>
+   <div className="vc-links">{['Home','Process','Products','Roastery','About'].map((label,i)=><button key={label} onClick={()=>i===1||i===2?api.current?.seek(i===1?2.72:4.06):jump(['v-top','','','journey','story'][i])}>{label}</button>)}</div>
+   <div className="vc-tools"><button aria-label="Visit and hours" onClick={()=>show('Visit')}><Bell/></button><button aria-label="Search menu" onClick={()=>show('Search menu')}><Search/></button><button onClick={()=>show('Sign in')}>Sign In</button></div>
+  </div>
+  <canvas className="vc-stream"/>
+  <canvas className="vc-splash"/>
+  <dialog className="vc-dialog" ref={dialog} onClick={e=>{if(e.target===dialog.current)close()}}>
+   <div><button className="vc-close" aria-label="Close" onClick={close}><X/></button><h2>{panel}</h2>
+    {panel==='Search menu'?<>
+     <input type="search" placeholder="Find a drink or bite" aria-label="Search menu items" value={term} onChange={e=>setTerm(e.target.value)}/>
+     <div className="vc-results">{menu.map(([title,price],i)=>!hide.includes(i)&&title.toLowerCase().includes(term.trim().toLowerCase())?<button key={title} onClick={()=>{close();choose(i)}}>{title}<span>₹{price}</span></button>:null)}</div>
+    </>:<>
+     <p>{panel==='Sign in'?'This demo uses guest access. You can preview a table booking without an account.':'Velluto Coffee Atelier · Indiranagar, Bengaluru'}</p>
+     {item&&<button onClick={()=>{close();choose(ids[index])}}>{panel==='Sign in'?'Continue as guest':'Book a table'} ↗</button>}
+     <button onClick={()=>{close();jump('hours')}}>Opening hours ↗</button>
+     <button onClick={()=>{close();open('QR menu')}}>QR menu ↗</button>
+     <button onClick={back}>← Rayzr Studio</button>
+    </>}
+   </div>
+  </dialog>
  </div>
 }

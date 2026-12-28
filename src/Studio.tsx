@@ -23,8 +23,8 @@ const stepStories = [
     'Let guests preview a table request with their party size, preferred time and occasion.'
   ],
   [
-    'Greet guests with calm café storytelling and clear paths to your menu and location.',
-    'Put single-estate coffee, cold drinks and bakehouse prices right in their pocket via QR.',
+    'Follow an espresso pour from the glass to a swirl of crema.',
+    'Spin through six favourites with photos and prices, then open the full menu.',
     'Guide visitors from the signature coffees to opening hours and a table request.'
   ],
   [
@@ -43,7 +43,7 @@ const stepStories = [
     'Shop six looks, one piece at a time or as a complete kit.'
   ]
 ]
-const directions = ['Candlelight and copper type','Espresso brown and gold-rimmed porcelain','Copper lighting and a cinematic gym tour','Walnut, brass and warm salon portraits','Cotton twill, soft linen and indigo denim']
+const directions = ['Candlelight and copper type','Linen, caramel crema and clear glass','Copper lighting and a cinematic gym tour','Walnut, brass and warm salon portraits','Cotton twill, soft linen and indigo denim']
 const slugs:Slug[]=['copper-table','brew-bloom','iron-district','aura','earth-theory']
 const industries:IndustryId[]=['restaurants','cafes','gyms','salons','products']
 const projects=slugs.map(id=>({id,title:brands[id][0]}))

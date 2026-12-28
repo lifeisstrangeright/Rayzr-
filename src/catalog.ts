@@ -1,5 +1,5 @@
 export const brands={
- 'iron-district':['Copperline Gym','Stronger starts here.','Lower Parel, Mumbai','5 am – 10 pm','Free trial','Memberships','Fitness club','#e8b48a','A first session starts with a floor walk. Choose open racks, a coached class or a quieter hour on the treadmills.'],
+ 'iron-district':['Iron District','Stronger starts here.','Lower Parel, Mumbai','5 am – 10 pm','Free trial','Memberships','Fitness club','#e8b48a','A first session starts with a floor walk. Choose open racks, a coached class or a quieter hour on the treadmills.'],
  aura:['AURA','Your Style. Your Moment.','Bandra West, Mumbai','10 am – 8 pm','Book a visit','Services','Unisex salon','#f6bdad','From a dry cut for curls to a wedding-day drape, every visit begins with a conversation about texture, time and upkeep.'],
  'copper-table':['The Copper Table','Rooted in India. Crafted for Today.','Park Street, Kolkata','Noon – 11 pm','Reserve a table','Menu','Indian dining','#ffc591','A charcoal tandoor, slow dum cooking and the brightness of gondhoraj lime. Order a few plates for the middle of the table.'],
  'brew-bloom':['Velluto','More than coffee. It’s an experience.','Indiranagar, Bengaluru','8 am – 9 pm','Book a table','Menu','Coffee Atelier','#e2bd87','Chikkamagaluru beans, ground to order. Come for the first pour of the day or split a brownie after work.'],

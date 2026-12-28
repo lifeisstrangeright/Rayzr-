@@ -30,7 +30,7 @@ const stepStories = [
   [
     'Follow the copper lights from the entrance to the squat racks.',
     'Compare gym access, classes and coaching across three plans.',
-    'Choose a coach and preview a first visit to Copperline Gym.'
+    'Choose a coach and preview a first visit to Iron District.'
   ],
   [
     'Walk through the doors of a Bandra salon and take a seat.',

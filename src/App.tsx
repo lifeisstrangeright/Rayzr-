@@ -17,7 +17,7 @@ const DEMO_META: Record<DemoSlug, { title: string; industry: IndustryId }> = {
     industry: 'cafes',
   },
   'iron-district': {
-    title: 'Copperline Gym — Concept Demo | Rayzr Digital',
+    title: 'Iron District — Concept Demo | Rayzr Digital',
     industry: 'gyms',
   },
   'aura': {
@@ -124,7 +124,7 @@ export default function App() {
   }, [activeDemo]);
 
   if (activeDemo === 'iron-district') {
-    return <iframe id="copperline" title="Copperline Gym" src="/copperline/"
+    return <iframe id="copperline" title="Iron District" src="/copperline/"
       style={{position:'fixed', inset:0, width:'100%', height:'100%', border:0, background:'#150b04'}} />;
   }
 

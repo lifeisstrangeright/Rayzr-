@@ -1,4 +1,4 @@
-.velluto.iron:not(.v-still) .v-opening::after{height:1250svh}
+.velluto.iron:not(.v-still) .v-opening::after{height:1430svh}
 .velluto.iron .v-opening .v-hero{height:100svh;min-height:480px;background:#130e0a}
 .iron .v-opening header{background:linear-gradient(#100a06db,transparent);color:#fff}
 .iron .v-opening .v-mark svg{color:#ffb273}
@@ -6,7 +6,7 @@
 .club-film,.club-view,.club-view i,.club-view video,.club-view:after{position:absolute;inset:0;pointer-events:none}
 .club-film{color:#fff8ee;--walk:0;--turn:0;--ramp:0;--up:0;--exit:0;--distance:0;container-type:size}
 .club-film button{pointer-events:auto}
-.club-view{overflow:hidden}
+.club-view{overflow:hidden;isolation:isolate}
 .club-view i{background:url(/art/club-aisle.webp) center top / max(102cqw,204cqh) auto no-repeat;transform:scale(calc(1 + var(--walk)*.94)) translateX(calc(var(--turn)*12%));transform-origin:47% 55%}
 .club-view i:nth-child(2){background-position:50% 50%;opacity:var(--turn);transform:scale(calc(1.24 - .16 * var(--ramp))) translateX(calc(8% * (var(--turn) - 1)))}
 .club-view i:nth-child(3){background-position:center bottom;opacity:var(--up);transform:scale(calc(1.68 - .68 * var(--up)))}
@@ -64,3 +64,11 @@
  .club-film .club-title{bottom:12%}
  .club-view:after{background:linear-gradient(#08050255,transparent 22%,transparent 45%,#080402bd 77%,#080402cb)}
 }
+
+.club-film .club-title{transform:translate3d(calc(-25vw * var(--exit)),calc(-5svh * var(--exit)),0)}
+.club-film .club-title small{display:block;translate:calc(9vw * var(--exit)) 0}
+.club-film .club-title button{translate:calc(6vw * var(--exit)) 0}
+.club-film .club-guide button{color:#fff}
+.club-film .club-title h1 em{color:#ff773e}
+.club-film .club-view:before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(95deg,#09070699,transparent 62%);opacity:calc(1 - var(--exit))}
+@media(max-width:720px) and (orientation:portrait){.club-film .club-view:before{background:linear-gradient(transparent 48%,#08040280)}}

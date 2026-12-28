@@ -32,9 +32,9 @@ export default function ClubTour({line,hide,choose}:{line:string,hide:number[],c
    if(box.bottom>0&&box.top<innerHeight)floor?.draw(p)
    const set=(name:string,v:number)=>el.style.setProperty('--'+name,String(v))
    set('walk',step(p,0,.4));set('turn',step(p,.25,.42));set('up',step(p,.71,.95));set('ramp',step(p,.38,.78))
-   set('exit',step(p,.02,.145));set('distance',p)
-   set('fade',Math.max(step(p,.155,.195)-step(p,.27,.315),step(p,.315,.375)-step(p,.485,.54),step(p,.54,.61)-step(p,.68,.727),step(p,.92,.975)))
-   setBeat(p<.155?0:p<.315?1:p<.54?2:p<.727?3:p<.92?4:5)
+   set('exit',step(p,.005,.065));set('distance',p)
+   set('fade',Math.max(step(p,.161,.195)-step(p,.27,.315),step(p,.315,.375)-step(p,.485,.54),step(p,.54,.61)-step(p,.68,.727),step(p,.92,.975)))
+   setBeat(p<.065?0:p<.315?1:p<.54?2:p<.727?3:p<.92?4:5)
   }
   function schedule(){if(!raf)raf=requestAnimationFrame(draw)}
   function lost(){floor?.destroy();floor=undefined}

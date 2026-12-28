@@ -284,36 +284,60 @@ export function createFloor(host:HTMLElement,photo:HTMLImageElement){
  copper.position.set(-4,4,3);scene.add(copper)
  scene.fog=new T.FogExp2(0xb28e73,.018)
  // Render the hero on a second depth layer using the gym's renderer and lighting map.
- const studio=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,10)
- lens.position.z=4;studio.environment=reflections.texture;studio.environmentIntensity=.56
+ const studio=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,160)
+ lens.position.z=75;studio.environment=reflections.texture;studio.environmentIntensity=.56
  const product=new T.Group();studio.add(product)
- const cut=new T.Mesh(plane,basic(0xff6226))
+ const sweep=surface(512,512,c=>{
+  const g=c.createRadialGradient(74,126,12,80,180,380)
+  g.addColorStop(0,'#ffac52');g.addColorStop(.35,'#ff621e');g.addColorStop(1,'#9c2108')
+  c.fillStyle=g;c.fillRect(0,0,512,512)
+ })
+ const cut=new T.Mesh(plane,sweep)
  studio.add(cut);cut.rotation.z=-.19
- const bevel=new T.LatheGeometry([...profile,[.027,-.033]].map(([r,y])=>new T.Vector2(r,y)),144)
- const rubberFace=metal(0x242326,.395,.23)
+ function turn(points:number[][],material:T.Material){
+  const mesh=new T.Mesh(new T.LatheGeometry(points.map(([r,y])=>new T.Vector2(r,y)),224),material)
+  mesh.rotation.x=pi/2;product.add(mesh)
+ }
+ const face=[[.059,.033],[.072,.033],[.073,.032],[.078,.032],[.08,.033],[.099,.033],
+  [.102,.032],[.105,.03],[.108,.028],[.113,.027],[.118,.027],[.121,.029],[.124,.03],
+  [.129,.03],[.13,.029],[.192,.029],[.196,.03],[.20,.034],[.204,.036],[.216,.036],
+  [.220,.035],[.223,.033],[.225,.029],[.225,.021],[.224,.019],[.225,.017],[.225,0]]
+ const shell=[...face.slice(0,-1).map(([r,y])=>[r,-y]),...face.slice().reverse()]
+ const rubberFace=metal(0x18191d,.48,.18)
  const grain=surface(512,512,c=>{
   const data=c.createImageData(512,512)
   for(let i=0;i<data.data.length;i+=4){
-   const value=Math.random()*255
+   const value=128+Math.sin(i*7.34+Math.sin(i*.11)*31)*110
    data.data.set([value,value,value,255],i)
   }
   c.putImageData(data,0,0)
  })
  rubberFace.bumpMap=grain.map;rubberFace.bumpScale=.00032
- const body=new T.Mesh(bevel,rubberFace);body.rotation.x=pi/2;product.add(body)
- const ring=new T.RingGeometry(.027,.061,112)
- const sleeve=new T.CylinderGeometry(.0265,.0265,.073,96,1,true)
- const steelLiner=metal(0xc9c6c3,.21,.91);steelLiner.side=T.DoubleSide
- const core=new T.Mesh(sleeve,steelLiner);core.rotation.x=pi/2;product.add(core)
- for(const side of [-1,1]){
-  const hub=new T.Mesh(ring,steelLiner);hub.position.z=.036*side;product.add(hub)
-  const print=new T.Mesh(plane,marking);print.rotation.y=side===1?0:pi;print.scale.setScalar(.448);print.position.z=.0305*side;product.add(print)
-  for(const [radius,depth] of [[.203,.036],[.108,.033],[.063,.034]]){
-   const edge=new T.Mesh(new T.TorusGeometry(radius,.0015,8,120),radius===.203?bronze:steel)
-   edge.position.z=side*depth;product.add(edge)
+ turn(shell,rubberFace)
+ const steelLiner=metal(0xcad0d7,.24,.88)
+ const inset=metal(0x48494e,.31,.78)
+ turn([[.026,-.036],[.060,-.036],[.062,-.033],[.062,.033],[.060,.036],[.057,.037],
+  [.034,.037],[.033,.036],[.030,.036],[.026,.040],[.025,.040],[.024,.038],[.024,-.034],[.026,-.036]],steelLiner)
+ const screw=new T.CylinderGeometry(.0054,.0054,.0014,36)
+ const socket=new T.CylinderGeometry(.0028,.0028,.0016,6)
+ for(let n=0;n<6;n++){
+  const a=n*pi/3
+  for(const g of [screw,socket]){
+   const bolt=new T.Mesh(g,g===socket?black:inset)
+   bolt.position.set(.046*Math.sin(a),.046*Math.cos(a),.0371)
+   bolt.rotation.x=pi/2;product.add(bolt)
   }
  }
- const softbox=new T.DirectionalLight(0xffefe2,3.4),rimLight=new T.DirectionalLight(0xff7332,6)
+ const ink=new T.MeshStandardMaterial({map:marking.map,transparent:true,roughness:.52,metalness:.12,depthWrite:false})
+ const print=new T.Mesh(plane,ink);print.scale.setScalar(.448);print.position.z=.0306;product.add(print)
+ for(const [r,z,t,m] of [[.204,.036,.0016,bronze],[.127,.030,.00065,steel],[.110,.027,.0013,bronze],
+  [.057,.037,.00045,chrome],[.060,.036,.0004,inset],[.028,.038,.00045,chrome],[.082,.033,.00065,steel]] as const){
+  const ring=new T.Mesh(new T.TorusGeometry(r,t,8,192),m)
+  ring.position.z=z;product.add(ring)
+ }
+ const fill=new T.DirectionalLight(0xbedcff,1.15)
+ fill.position.set(-5,2,-1);studio.add(fill)
+ const softbox=new T.DirectionalLight(0xffe8cf,3.95),rimLight=new T.DirectionalLight(0xff631d,8.2)
  softbox.position.set(-3,4,2);rimLight.position.set(4,1,-2);studio.add(softbox,rimLight)
  let w=0,h=0
  // The path and view direction have separate splines so a glance doesn't
@@ -344,13 +368,21 @@ export function createFloor(host:HTMLElement,photo:HTMLImageElement){
   if(p<.161){
    const ratio=w/h,phone=w<=720&&w<h
    lens.left=-ratio;lens.right=ratio;lens.updateProjectionMatrix()
-   const slide=T.MathUtils.smoothstep(p,.018,.154)
+   // The foreground reaches the lens as the backdrop moves out of frame.
+   // Logarithmic scale keeps the last part of the pass from snapping.
+   const ease=T.MathUtils.smoothstep
+   const slide=ease(p,.012,.094),align=ease(p,.006,.090),pass=ease(p,.047,.159)
    cut.scale.set(2*ratio,phone?1.48:3,1)
-   cut.position.set(ratio*(phone?1.03:1.39)+(ratio+.38)*slide,phone?.62:0,-1.2)
-   const size=phone?Math.min(.43,ratio*.82):Math.min(.68,ratio*.405)
-   product.scale.setScalar(size*(1+.21*slide)/.225)
-   product.position.set((phone?.04:.54)*ratio+(size*1.76+ratio*.97)*T.MathUtils.smoothstep(p,.032,.159),phone?.348:.005+slide*.18,0)
-   product.rotation.set(-.17+.25*slide,-.48+1.81*slide,-.27+p*6.7)
+   cut.position.set(ratio*(phone?1.03:1.39)+(ratio+.45)*slide,phone?.62:0,-8)
+   const size=phone?Math.min(.39,ratio*.82):Math.min(.69,ratio*.405)
+   const clear=Math.hypot(1,ratio)*1.08/.024
+   const scale=size/.225
+   product.scale.setScalar(scale*(1+.32*align)*Math.pow(clear/(scale*1.32),pass))
+   product.position.set((phone?.04:.54)*ratio*(1-align),(phone?.348:.013)*(1-align),0)
+   product.rotation.set(-.19*(1-align),-.59*(1-align),-.31+align*.69+pass*.33)
+   softbox.position.set(-3+slide*6,4-slide*2,1.6)
+   rimLight.position.set(3-5*pass,1+2*align,-1.3+pass*2)
+   rimLight.intensity=8.2-6*pass
    renderer.autoClear=false;renderer.clearDepth();renderer.render(studio,lens);renderer.autoClear=true
   }
  }
@@ -363,7 +395,7 @@ export function createFloor(host:HTMLElement,photo:HTMLImageElement){
   }}
   scene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()})
   product.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose()})
-  cut.material.dispose();rubberFace.dispose();grain.map?.dispose();grain.dispose();steelLiner.dispose()
+  sweep.map?.dispose();sweep.dispose();inset.dispose();ink.dispose();rubberFace.dispose();grain.map?.dispose();grain.dispose();steelLiner.dispose()
   reflections.dispose();sun.shadow.dispose();floor.dispose()
   renderer.dispose();renderer.domElement.remove()
  }}

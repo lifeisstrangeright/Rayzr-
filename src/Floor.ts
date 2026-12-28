@@ -1,14 +1,30 @@
 import * as T from 'three'
+import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 export function createFloor(host:HTMLElement,photo:HTMLImageElement){
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(67,1,.045,55)
  const pi=Math.PI
  const batches=new Map<T.BufferGeometry,Map<T.Material,T.Matrix4[]>>()
- const cube=new T.BoxGeometry(),tube=new T.CylinderGeometry(1,1,1,24),plane=new T.PlaneGeometry()
+ const cube=new RoundedBoxGeometry(1,1,1,1,.026),tube=new T.CylinderGeometry(1,1,1,24),plane=new T.PlaneGeometry()
  const basic=(color:number)=>new T.MeshBasicMaterial({color})
- const metal=(color:number,shine=35)=>new T.MeshPhongMaterial({color,shininess:shine,specular:0x564c44})
- const steel=metal(0x252525),rubber=metal(0x171616,9),chrome=metal(0xa09b91,75),bronze=metal(0xae6736),black=basic(0x090807),light=basic(0xffdfad)
+ // A high dynamic range studio reflection map gives chrome and paint distinct highlights.
+ const sky=new Float32Array(512*256*4)
+ for(let y=0;y<256;y++)for(let x=0;x<512;x++){
+  const i=(512*y+x)*4,window=y>99&&y<153&&x<205&&x%27>2
+  const strip=y>155&&y<231&&(Math.abs(y-188)<2||x%80<5)
+  const l=window?3.4:strip?9:y<100?.11:.035
+  sky.set([l,l*(window?.92:.73),l*(window?.82:.49),1],i)
+ }
+ const env=new T.DataTexture(sky,512,256,T.RGBAFormat,T.FloatType)
+ env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true
+ const generator=new T.PMREMGenerator(renderer)
+ const reflections=generator.fromEquirectangular(env)
+ scene.environment=reflections.texture;scene.environmentIntensity=.48
+ generator.dispose();env.dispose()
+ const metal=(color:number,roughness=.35,metalness=.69)=>new T.MeshStandardMaterial({color,roughness,metalness})
+ const steel=metal(0x353638),rubber=metal(0x212123,.54,.08),chrome=metal(0xd4d6d6,.19,.94),bronze=metal(0xbb7644,.32,.78),black=basic(0x090807),light=basic(0xffe1b5)
+ const leather=metal(0x302826,.47,.08),pad=new RoundedBoxGeometry(1,1,1,2,.085)
  const obj=new T.Object3D()
  function put(g:T.BufferGeometry,m:T.Material,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0){
   obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.set(rx,ry,rz);obj.updateMatrix()
@@ -41,8 +57,8 @@ export function createFloor(host:HTMLElement,photo:HTMLImageElement){
   c.fillStyle='#ffce93';c.font='bold 128px Arial';c.textAlign='center';c.fillText('IRON DISTRICT',512,128,985)
  })
  logo.transparent=true
- for(const z of [-9.75,-3.25,3.25,9.75])put(plane,logo,-4.98,2.95,z,2.85,.445,1,0,pi/2)
- box(black,0,4.04,0,10,.08,26)
+ for(const z of [-9.75,3.25])put(plane,logo,-4.98,2.95,z,2.85,.445,1,0,pi/2)
+ box(basic(0x211d1b),0,4.04,0,10,.08,26)
  for(const x of [-4,-2.4,-1.2,1.2,2.4,4]){
   box(steel,x,3.73,0,.12,.14,26)
   box(light,x,3.648,0,.055,.028,26)
@@ -56,9 +72,19 @@ export function createFloor(host:HTMLElement,photo:HTMLImageElement){
    put(tube,light,x,3.41,z,.093,.015,.093)
   }
  }
+ // Brushed duct seams, cable runs and recessed LED diffusers.
+ const glow=surface(64,4,c=>{
+  const g=c.createLinearGradient(0,0,64,0)
+  for(const [p,a] of [[0,0],[.4,.17],[.5,.7],[.6,.17],[1,0]])g.addColorStop(p,'rgba(255,155,66,'+a+')')
+  c.fillStyle=g;c.fillRect(0,0,64,4)
+ })
+ glow.transparent=true;glow.blending=T.AdditiveBlending;glow.depthWrite=false
+ for(const x of [-4,-2.4,-1.2,1.2,2.4,4])put(plane,glow,x,3.616,0,.53,26,1,pi/2)
+ for(const x of [-.55,.55,-3.25,3.25])rod(steel,x,3.8,0,.052,26)
+ for(let z=-12;z<13;z+=.41)rod(steel,0,3.76,z,.222,.012)
  const floor=surface(1024,2662,c=>{
   c.fillStyle='#494039';c.fillRect(0,0,1024,2662)
-  c.fillStyle='#201e1e';c.fillRect(393,0,238,2662)
+  c.fillStyle='#242627';c.fillRect(393,0,238,2662)
   for(let i=0;i<28;i++){
    c.fillStyle='#08070570';c.fillRect(0,i*102,1024,1);c.fillRect(i*102,0,1,2662)
    c.fillStyle='#ffe3bc3f';c.fillRect(505,i*102,14,1)
@@ -70,47 +96,95 @@ export function createFloor(host:HTMLElement,photo:HTMLImageElement){
   for(let i=0;i<32;i++){
    c.fillStyle='#ffd5a313';c.beginPath();c.moveTo(1024,i*83);c.lineTo(1024,i*83+71);c.lineTo(310,i*83+343);c.lineTo(310,i*83+272);c.fill()
   }
+  c.font='bold 31px Arial';c.textAlign='center'
+  for(let i=0;i<24;i++){
+   const y=110+i*102
+   c.fillStyle='#dacabb';c.fillRect(399,y,i%2?10:26,2);c.fillRect(i%2?615:599,y,i%2?10:26,2)
+   if(!(i%2))c.fillText(String(24-i).padStart(2,'0'),512,y+12)
+  }
   for(let i=0;i<8;i++)for(const x of [218,780]){
    c.save();c.translate(x,166+i*333);c.scale(1.35,1)
    const g=c.createRadialGradient(0,0,12,0,0,170);g.addColorStop(0,'#000e');g.addColorStop(1,'#0000')
    c.fillStyle=g;c.fillRect(-180,-180,360,360);c.restore()
   }
  })
- put(plane,floor,0,0,0,10,26,1,-pi/2)
+ const flooring=new T.MeshStandardMaterial({map:floor.map,roughness:.67,metalness:.08})
+ put(plane,flooring,0,0,0,10,26,1,-pi/2)
  put(plane,wood,0,2,13,10,4,1,0,pi)
  put(plane,logo,0,2.33,12.98,3.8,.59,1,0,pi)
  box(steel,0,.5,12.28,3.6,1,.75)
  box(bronze,0,1,12.28,3.72,.04,.78)
  box(light,0,.95,11.895,3.56,.018,.015)
- const marking=surface(256,256,c=>{
-  c.translate(128,128);c.fillStyle='#e3d7c5';c.textAlign='center';c.font='bold 22px Arial'
-  c.fillText('DISTRICT',0,-67);c.rotate(pi);c.fillText('20 KG',0,-67)
+ const marking=surface(512,512,c=>{
+  c.translate(256,256);c.textAlign='center';c.fillStyle='#e7d7bf'
+  for(let side=0;side<2;side++){
+   c.font='bold 31px Arial'
+   Array.from('IRON DISTRICT').forEach((ch,j)=>{
+    c.save();c.rotate((j-6)*.122);c.fillText(ch,0,-177);c.restore()
+   })
+   c.rotate(pi/2);c.fillStyle='#e9a05d';c.font='bold 35px Arial';c.fillText('20 KG',0,-174)
+   c.fillStyle='#e7d7bf';c.rotate(pi/2)
+  }
  })
  marking.transparent=true
- const rim=new T.TorusGeometry(.197,.006,6,36)
+ const profile=[[.027,-.033],[.105,-.033],[.116,-.029],[.196,-.029],[.202,-.036],[.217,-.036],[.225,-.028],[.225,.028],[.217,.036],[.202,.036],[.196,.029],[.116,.029],[.105,.033],[.027,.033]]
+ const disc=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),56)
+ const lip=new T.TorusGeometry(.204,.002,5,48)
+ const collar=new T.CylinderGeometry(1,1,1,6)
  function weight(x:number,y:number,z:number,side:number){
-  rod(rubber,x,y,z,.225,.071)
-  rod(steel,x,y,z,.16,.077)
-  rod(rubber,x,y,z,.128,.081)
-  rod(chrome,x,y,z,.049,.092)
-  put(rim,steel,x,y,z+side*.036,1,1,1)
-  put(plane,marking,x,y,z+side*.042,.448,.448,1,0,side===1?0:pi)
+  put(disc,rubber,x,y,z,1,1,1,pi/2)
+  rod(steel,x,y,z,.102,.068)
+  rod(chrome,x,y,z,.056,.072)
+  for(const s of [-1,1]){
+   put(lip,steel,x,y,z+s*.036,1,1,1)
+   put(plane,marking,x,y,z+s*.030,.448,.448,1,0,s===1?0:pi,side*.11)
+  }
  }
+ const shade=surface(128,128,c=>{
+  const g=c.createRadialGradient(64,64,3,64,64,64)
+  g.addColorStop(0,'#050301f5');g.addColorStop(.43,'#0603019a');g.addColorStop(1,'#05030100')
+  c.fillStyle=g;c.fillRect(0,0,128,128)
+ })
+ shade.transparent=true;shade.depthWrite=false
+ const shadow=(x:number,y:number,z:number,w:number,d:number)=>put(plane,shade,x,y+.003,z,w,d,1,-pi/2)
+ const screen=surface(360,192,c=>{
+  c.fillStyle='#181a1f';c.fillRect(0,0,360,192)
+  c.fillStyle='#ff9452';c.font='bold 18px Arial';c.fillText('IRON DISTRICT',18,31)
+  c.fillStyle='#eeeeec';c.font='44px monospace';c.fillText('0.0   00:00',18,99)
+  c.fillStyle='#59bfab';c.fillRect(18,143,136,21)
+  c.fillStyle='#ad5439';c.fillRect(197,143,136,21)
+ })
+ const platform=metal(0xa47750,.52,.05)
+ const number=surface(80,1000,c=>{
+  c.fillStyle='#eee2c8';c.font='bold 20px Arial'
+  for(let i=0;i<10;i++)c.fillText(String(20-i*2).padStart(2,'0'),3,34+100*i)
+ })
+ number.transparent=true
  for(let i=0;i<8;i++){
   const z=11.375-i*3.25
+  shadow(-3,0,z,4.5,3.7)
   box(steel,-3,.033,z,3.15,.065,2.86)
-  box(metal(0x86634a),-2.91,.074,z,2.88,.022,1.08)
+  box(platform,-2.91,.074,z,2.88,.022,1.08)
   for(const s of [-1,1]){
    const t=z+s*.58
+   shadow(-3,.067,t,3.12,.47)
    box(steel,-3,.126,t,2.3,.09,.09)
    box(steel,-3.25,2.48,t,1.62,.09,.09)
    for(const x of [-4,-2.50]){
     box(steel,x,1.3,t,.092,2.44,.092)
     box(steel,x,.162,t,.21,.144,.135)
     for(let h=.39;h<2.33;h+=.097)put(tube,black,x+.047,h,t,.014,.004,.014,0,0,pi/2)
-    for(const h of [.195,2.48])rod(chrome,x,h,t,.022,.118)
+    put(plane,number,x+.049,1.37,t,.095,1.94,1,0,pi/2)
+    for(const h of [.195,2.48]){
+     for(const b of [-1,1])put(collar,chrome,x,h,t+.066*b,.017,.018,.017,pi/2)
+    }
    }
+   box(steel,-2.51,1.31,t,.116,.204,.113)
    box(bronze,-2.42,1.31,t,.16,.054,.088)
+   rod(chrome,-2.515,1.345,t,.019,.145)
+   box(steel,-2.19,.83,t,.69,.077,.063)
+   box(rubber,-2.19,.876,t,.69,.019,.066)
+   box(bronze,-1.87,.89,t,.04,.12,.06)
    box(bronze,-2.36,1.34,t,.043,.088,.087)
    for(const h of [.51,1.07]){
     rod(chrome,-4,h,z+s*.78,.023,.43)
@@ -120,18 +194,57 @@ export function createFloor(host:HTMLElement,photo:HTMLImageElement){
    weight(-2.413,1.36,z+s*.716,s)
    if(i%2===0)weight(-2.413,1.36,z+s*.794,s)
    rod(chrome,-2.413,1.36,z+s*.909,.026,.452)
-   rod(bronze,-2.413,1.36,z+s*.683,.042,.025)
+   rod(bronze,-2.413,1.36,z+s*.665,.042,.025)
+   const lock=i%2===0?.854:.776
+   rod(steel,-2.413,1.36,z+s*lock,.047,.039)
+   box(bronze,-2.397,1.405,z+s*lock,.065,.016,.037)
+   for(let n=0;n<10;n++)rod(steel,-2.413,1.36,z+s*(1.02+n*.01),.0265,.002)
+   rod(black,-2.413,1.36,z+s*1.137,.019,.006)
+   rod(steel,-2.413,1.36,z+s*.337,.0164,.263)
+   for(const a of [.222,.45])rod(chrome,-2.413,1.36,z+s*a,.017,.009)
   }
   for(const x of [-2.55,-3.99])rod(steel,x,2.44,z,.023,1.25)
   rod(chrome,-2.413,1.36,z,.016,1.42)
-  for(const x of [-2.78,-1.68,1.79,2.89]){
-   box(steel,x,.072,z,.109,.08,.57);box(steel,x,.221,z,.084,.36,.082)
-  }
+  const cardio=i===0||i===2||i===6
   for(const x of [-2.23,2.34]){
+   if(x<0?i%3===1:cardio)continue
+   const bottom=x<0?.085:0
+   shadow(x,bottom,z,2.5,1.06)
+   for(const offset of [-.54,.54]){
+    const foot=x+offset
+    box(steel,foot,bottom+.044,z,.109,.088,.57)
+    box(steel,foot,.195+bottom/2,z,.084,.251-bottom,.082)
+    shadow(foot,bottom,z,.42,.93)
+    for(const s of [-1,1])box(rubber,foot,bottom+.045,z+s*.26,.124,.09,.066)
+   }
    box(steel,x,.32,z,1.39,.093,.087)
-   box(rubber,x,.435,z,1.52,.116,.331)
+   const angle=x>0&&i%2?.82:0
+   put(pad,leather,x-.527,.435,z,.399,.116,.338)
+   put(pad,leather,x-.30+.52*Math.cos(angle),.435+.52*Math.sin(angle),z,1.04,.116,.338,0,0,angle)
+   if(angle)put(cube,steel,x+.217,.557,z,.079,.60,.064,0,0,.37)
+   for(const side of [-1,1])rod(bronze,x-.322,.34,z+side*.065,.028,.018)
    box(steel,x,.38,z,1.49,.018,.312)
   }
+  if(cardio){
+   for(const offset of [-.75,.75]){
+    const t=z+offset
+    shadow(3.61,0,t,3.6,1.56)
+    put(pad,rubber,3.66,.143,t,2.17,.225,.94)
+    box(steel,3.52,.26,t,1.75,.032,.65)
+    put(pad,steel,4.44,.311,t,.51,.19,.85)
+    for(const s of [-1,1]){
+     put(cube,steel,4.24,.82,t+s*.371,.101,1.28,.084,0,0,.22)
+     put(tube,rubber,3.89,1.17,t+s*.371,.037,.74,.037,0,0,pi/2)
+     box(chrome,3.58,.258,t+s*.391,1.82,.032,.039)
+    }
+    put(pad,steel,4.119,1.366,t,.133,.51,.81,0,0,.24)
+    put(cube,black,4.042,1.39,t,.017,.37,.62,0,0,.24)
+    put(plane,screen,4.026,1.39,t,.588,.342,1,0,-pi/2,.24)
+    put(cube,bronze,4.076,1.203,t,.029,.029,.34,0,0,.24)
+   }
+   continue
+  }
+  shadow(3.86,0,z,1.62,4)
   // Two-tier free weight rail facing the runway.
   for(const s of [-1,1])box(steel,3.93,.51,z+s*1.33,.1,1.02,.08)
   for(const h of [.55,1.03]){
@@ -151,11 +264,22 @@ export function createFloor(host:HTMLElement,photo:HTMLImageElement){
  for(const [g,materials] of batches)for(const [m,matrices] of materials){
   const mesh=new T.InstancedMesh(g,m,matrices.length)
   matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix))
+  mesh.castShadow=m===steel||m===rubber||m===leather||m===bronze
+  mesh.receiveShadow=m instanceof T.MeshStandardMaterial
   scene.add(mesh)
  }
  scene.add(new T.HemisphereLight(0xffe1c8,0x604836,1.38))
  const sun=new T.DirectionalLight(0xffdfbb,2.65)
- sun.position.set(6,4,-4);scene.add(sun)
+ sun.position.set(15,7,-5);scene.add(sun)
+ renderer.shadowMap.enabled=true
+ renderer.shadowMap.autoUpdate=false
+ renderer.shadowMap.needsUpdate=true
+ renderer.shadowMap.type=T.PCFShadowMap
+ sun.castShadow=true
+ sun.shadow.mapSize.set(2048,1536)
+ Object.assign(sun.shadow.camera,{left:-15,right:15,bottom:-7,top:9,near:.5,far:40})
+ sun.shadow.camera.updateProjectionMatrix()
+ sun.shadow.normalBias=.012;sun.shadow.bias=-.00015;sun.shadow.radius=2.2
  const copper=new T.DirectionalLight(0xff9b54,1.12)
  copper.position.set(-4,4,3);scene.add(copper)
  scene.fog=new T.FogExp2(0xb28e73,.018)
@@ -164,24 +288,25 @@ export function createFloor(host:HTMLElement,photo:HTMLImageElement){
  // pivot the travel direction. Distances are in metres.
  const path=new T.CatmullRomCurve3([
   [0,1.56,11.9],[.16,1.55,9.4],[.29,1.56,6.8],[.22,1.55,4.4],
-  [-.14,1.51,2.73],[-.63,1.43,1.99],[-.67,1.44,1.12],
+  [-.24,1.54,2.98],[-.86,1.48,2.39],[-.85,1.46,1.06],
   [-.28,1.55,-.84],[0,1.58,-3.46],[.3,1.56,-6.19],[.1,1.62,-8.4],
   [-.21,2.16,-9.83],[0,2.85,-11.24]
  ].map(v=>new T.Vector3(...v)) )
  const view=new T.CatmullRomCurve3([
-  [0,-.07],[.05,-.06],[.01,-.075],[-.18,-.08],[-.82,-.12],[-1.39,-.085],[-1.73,-.095],
+  [0,-.07],[.05,-.06],[.01,-.075],[-.18,-.08],[-.82,-.12],[-1.20,-.112],[-1.73,-.095],
   [-.37,-.07],[.05,-.08],[.22,-.11],[-.41,-.09],[-1.74,-.25],[-Math.PI,-.28]
  ].map(([a,b])=>new T.Vector3(a,b,0)) ,false,'catmullrom',.38)
  function draw(p:number){
   if(host.clientWidth!==w||host.clientHeight!==h){
    w=host.clientWidth;h=host.clientHeight
    if(!w||!h)return
-   renderer.setPixelRatio(Math.min(1.55,devicePixelRatio,Math.sqrt(1500000/(w*h))))
+   renderer.setPixelRatio(Math.min(1.42,devicePixelRatio,Math.sqrt(1500000/(w*h))))
    renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?84:64;camera.updateProjectionMatrix()
   }
   const t=Math.min(1,p/.97),pos=path.getPoint(t),look=view.getPoint(t)
   const stride=pos.z*4.34
-  camera.position.set(pos.x+.019*Math.sin(stride),pos.y+.012*Math.cos(stride*2),pos.z)
+  const retreat=w<h?.49*Math.exp(-(((t-.43)/.118)**2)):0
+  camera.position.set(pos.x+retreat+.019*Math.sin(stride),pos.y+.012*Math.cos(stride*2),pos.z)
   camera.rotation.set(look.y,-look.x,.003*Math.sin(stride),'YXZ')
   renderer.render(scene,camera)
  }
@@ -189,10 +314,11 @@ export function createFloor(host:HTMLElement,photo:HTMLImageElement){
  host.append(renderer.domElement)
  return {draw,destroy(){
   for(const [g,ms] of batches){g.dispose();for(const m of ms.keys()){
-   if(m instanceof T.MeshBasicMaterial)m.map?.dispose()
+   if(m instanceof T.MeshBasicMaterial||m instanceof T.MeshStandardMaterial)m.map?.dispose()
    m.dispose()
   }}
   scene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()})
+  reflections.dispose();sun.shadow.dispose();floor.dispose()
   renderer.dispose();renderer.domElement.remove()
  }}
 }

@@ -25,7 +25,7 @@ const DEMO_META: Record<DemoSlug, { title: string; industry: IndustryId }> = {
     industry: 'salons',
   },
   'earth-theory': {
-    title: 'Earth Theory — Interactive Concept Demo | Rayzr Digital',
+    title: 'LOAMY | Garden workwear',
     industry: 'products',
   },
 };

@@ -14,7 +14,7 @@ const stories = [
   'A QR menu gives guests prices, sizes and seasonal specials without a wait at the counter.',
   'Help first-time visitors compare memberships, check the weekly timetable and request a trial.',
   'Put treatment times, prices and stylist profiles together so guests can plan a visit before requesting an appointment.',
-  'Turn a product discovery on Instagram into a basket with variants, delivery estimates and a UPI or COD checkout preview.'
+  'Let shoppers browse a hanging rail, turn garments over and add a complete look to their tote.'
 ]
 const stepStories = [
   [
@@ -38,9 +38,9 @@ const stepStories = [
     'Make scheduling effortless with service selection, preferred stylist and quick appointment slots.'
   ],
   [
-    'Pick a garment from the rail and choose a size.',
-    'Shop two complete looks, piece by piece.',
-    'Review the bag and preview checkout.'
+    'Drag the rail to browse twelve pieces of garden workwear.',
+    'Lift a piece off the rail, turn it over and choose a size.',
+    'Shop six looks, one piece at a time or as a complete kit.'
   ]
 ]
 const directions = ['Candlelight and copper type','Espresso brown and gold-rimmed porcelain','Copper lighting and a cinematic gym tour','Walnut, brass and warm salon portraits','Cotton twill, soft linen and indigo denim']
@@ -89,7 +89,7 @@ const benefits=[
   ['Welcome guests','Explore roasts','Plan a visit'],
   ['Show the floor','Compare plans','Try a session'],
   ['Meet the studio','Find a stylist','Book a visit'],
-  ['Explore the range','Compare products','Review the bag']
+  ['Browse the rail','Choose a piece','Shop the looks']
 ]
 function Screen({i,step=0}:{i:number;step?:number}){
   return <span className="shell"><PhoneStageScreen projectIndex={i} stepIndex={step} alt={projects[i].title+' on mobile'}/></span>

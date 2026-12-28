@@ -3,7 +3,7 @@ export const brands={
  aura:['AURA','Your Style. Your Moment.','Bandra West, Mumbai','10 am – 8 pm','Book a visit','Services','Unisex salon','#f6bdad','From a dry cut for curls to a wedding-day drape, every visit begins with a conversation about texture, time and upkeep.'],
  'copper-table':['The Copper Table','Rooted in India. Crafted for Today.','Park Street, Kolkata','Noon – 11 pm','Reserve a table','Menu','Indian dining','#ffc591','A charcoal tandoor, slow dum cooking and the brightness of gondhoraj lime. Order a few plates for the middle of the table.'],
  'brew-bloom':['Velluto','More than coffee. It’s an experience.','Indiranagar, Bengaluru','8 am – 9 pm','Book a table','Menu','Coffee Atelier','#e2bd87','Chikkamagaluru beans, ground to order. Come for the first pour of the day or split a brownie after work.'],
- 'earth-theory':['Earth Theory','Off the rail.','Hauz Khas, New Delhi','10 am – 6 pm','Bag','Shop','Everyday workwear','#a63621','Relaxed layers in cotton, denim and linen. Pick a piece from the rail or shop the full look.']
+ 'earth-theory':['LOAMY','The Shed','Thornby','10 am – 6 pm','Bag','Shop','Garden workwear','#a63621','Relaxed layers in cotton, denim and linen. Pick a piece from the rail or shop the full look.']
 }
 export type Slug=keyof typeof brands
 export const catalog:Record<Slug,[string,number,string,string][]> = {

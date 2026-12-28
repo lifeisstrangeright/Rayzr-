@@ -44,3 +44,23 @@
 @media(prefers-reduced-motion:reduce){.club-film *{animation:none!important}.club-guide small{display:none}}
 
 @media(max-width:720px){.club-zone{bottom:10%;padding:16px}.club-zone p{font-size:13px;margin-bottom:10px}.club-film .club-zone h2{font-size:32px;margin:7px 0}}
+
+/* Foreground type moves independently from the product and the training floor. */
+.club-film .club-title{bottom:17%;left:5%;width:75%;transform:translate3d(calc(-18vw * var(--exit)),calc(-7svh * var(--exit)),0)}
+.velluto.iron .club-title h1{font-size:min(11.2vw,16svh);line-height:.89;letter-spacing:-.035em;text-shadow:0 4px 25px #12080066}
+.velluto.iron .club-title h1 em{color:#ff773e;translate:calc(-10vw * var(--exit)) 0}
+.club-film .club-title button{background:#ff692b;color:#140b04}
+.club-view:after{background:linear-gradient(90deg,#100804a6,transparent 66%),linear-gradient(#0a050258,transparent 16%,transparent 77%,#0d0604ae)}
+.club-meter{background:#ff692b}
+@media(max-width:720px) and (orientation:portrait){
+ .club-film .club-title{bottom:11%;width:90%}
+ .velluto.iron .club-title h1{font-size:min(14.9vw,9svh);margin:1.6svh 0 2.5svh}
+ .club-film .club-title button{padding:12px 17px}
+}
+@media(max-height:550px) and (orientation:landscape){.club-film .club-title{bottom:14%}.velluto.iron .club-title h1{font-size:12svh}}
+
+@media(max-width:720px) and (orientation:portrait){
+ .velluto.iron .club-film .club-title h1{font-size:min(15vw,8svh)!important;line-height:.96}
+ .club-film .club-title{bottom:12%}
+ .club-view:after{background:linear-gradient(#08050255,transparent 22%,transparent 45%,#080402bd 77%,#080402cb)}
+}

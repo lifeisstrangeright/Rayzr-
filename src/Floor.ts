@@ -283,6 +283,38 @@ export function createFloor(host:HTMLElement,photo:HTMLImageElement){
  const copper=new T.DirectionalLight(0xff9b54,1.12)
  copper.position.set(-4,4,3);scene.add(copper)
  scene.fog=new T.FogExp2(0xb28e73,.018)
+ // Render the hero on a second depth layer using the gym's renderer and lighting map.
+ const studio=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,10)
+ lens.position.z=4;studio.environment=reflections.texture;studio.environmentIntensity=.56
+ const product=new T.Group();studio.add(product)
+ const cut=new T.Mesh(plane,basic(0xff6226))
+ studio.add(cut);cut.rotation.z=-.19
+ const bevel=new T.LatheGeometry([...profile,[.027,-.033]].map(([r,y])=>new T.Vector2(r,y)),144)
+ const rubberFace=metal(0x242326,.395,.23)
+ const grain=surface(512,512,c=>{
+  const data=c.createImageData(512,512)
+  for(let i=0;i<data.data.length;i+=4){
+   const value=Math.random()*255
+   data.data.set([value,value,value,255],i)
+  }
+  c.putImageData(data,0,0)
+ })
+ rubberFace.bumpMap=grain.map;rubberFace.bumpScale=.00032
+ const body=new T.Mesh(bevel,rubberFace);body.rotation.x=pi/2;product.add(body)
+ const ring=new T.RingGeometry(.027,.061,112)
+ const sleeve=new T.CylinderGeometry(.0265,.0265,.073,96,1,true)
+ const steelLiner=metal(0xc9c6c3,.21,.91);steelLiner.side=T.DoubleSide
+ const core=new T.Mesh(sleeve,steelLiner);core.rotation.x=pi/2;product.add(core)
+ for(const side of [-1,1]){
+  const hub=new T.Mesh(ring,steelLiner);hub.position.z=.036*side;product.add(hub)
+  const print=new T.Mesh(plane,marking);print.rotation.y=side===1?0:pi;print.scale.setScalar(.448);print.position.z=.0305*side;product.add(print)
+  for(const [radius,depth] of [[.203,.036],[.108,.033],[.063,.034]]){
+   const edge=new T.Mesh(new T.TorusGeometry(radius,.0015,8,120),radius===.203?bronze:steel)
+   edge.position.z=side*depth;product.add(edge)
+  }
+ }
+ const softbox=new T.DirectionalLight(0xffefe2,3.4),rimLight=new T.DirectionalLight(0xff7332,6)
+ softbox.position.set(-3,4,2);rimLight.position.set(4,1,-2);studio.add(softbox,rimLight)
  let w=0,h=0
  // The path and view direction have separate splines so a glance doesn't
  // pivot the travel direction. Distances are in metres.
@@ -309,6 +341,18 @@ export function createFloor(host:HTMLElement,photo:HTMLImageElement){
   camera.position.set(pos.x+retreat+.019*Math.sin(stride),pos.y+.012*Math.cos(stride*2),pos.z)
   camera.rotation.set(look.y,-look.x,.003*Math.sin(stride),'YXZ')
   renderer.render(scene,camera)
+  if(p<.161){
+   const ratio=w/h,phone=w<=720&&w<h
+   lens.left=-ratio;lens.right=ratio;lens.updateProjectionMatrix()
+   const slide=T.MathUtils.smoothstep(p,.018,.154)
+   cut.scale.set(2*ratio,phone?1.48:3,1)
+   cut.position.set(ratio*(phone?1.03:1.39)+(ratio+.38)*slide,phone?.62:0,-1.2)
+   const size=phone?Math.min(.43,ratio*.82):Math.min(.68,ratio*.405)
+   product.scale.setScalar(size*(1+.21*slide)/.225)
+   product.position.set((phone?.04:.54)*ratio+(size*1.76+ratio*.97)*T.MathUtils.smoothstep(p,.032,.159),phone?.348:.005+slide*.18,0)
+   product.rotation.set(-.17+.25*slide,-.48+1.81*slide,-.27+p*6.7)
+   renderer.autoClear=false;renderer.clearDepth();renderer.render(studio,lens);renderer.autoClear=true
+  }
  }
  draw(0)
  host.append(renderer.domElement)
@@ -318,6 +362,8 @@ export function createFloor(host:HTMLElement,photo:HTMLImageElement){
    m.dispose()
   }}
   scene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()})
+  product.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose()})
+  cut.material.dispose();rubberFace.dispose();grain.map?.dispose();grain.dispose();steelLiner.dispose()
   reflections.dispose();sun.shadow.dispose();floor.dispose()
   renderer.dispose();renderer.domElement.remove()
  }}

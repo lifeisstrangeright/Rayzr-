@@ -5,6 +5,7 @@ import {brands,catalog,times,type Slug} from './catalog'
 import {X} from 'lucide-react'
 import './demo.css'
 
+const Salon=lazy(()=>import('./Salon'))
 const Shop=lazy(()=>import('./Shop'))
 export const money=(n:number)=>'₹'+n.toLocaleString('en-IN')
 export function go(id:string){const el=document.getElementById(id);el?.focus({preventScroll:true});el?.scrollIntoView({behavior:'instant'})}
@@ -27,7 +28,7 @@ export default function Demo({slug,onBackToAgency,onGetSimilar}:{slug:Slug,onBac
  },[slug])
  useEffect(()=>()=>{if(logo)URL.revokeObjectURL(logo)},[logo])
  const primary=()=>open(shop?'Bag':'Plan a visit')
- return <main>{shop?<Suspense fallback="Opening shop…"><Shop {...{panel,open,index,hide,name,line,accent,logo,category}} back={onBackToAgency} quote={onGetSimilar} select={S} count={B}/></Suspense>:<Velluto tour={gym?<ClubTour line={line} hide={hide} choose={i=>{S(i);primary()}}/>:null} {...{slug,name,line,category,accent,logo,hide,open,count,tab,diet}} setTab={T} setDiet={D} choose={i=>{S(i);primary()}} back={onBackToAgency} quote={onGetSimilar}>{null}</Velluto>}<div className={'concept '+slug} style={{'--accent':cafe?'#613d23':salon?'#83483d':shop?'#703e2c':accent} as CSSProperties}>
+ return <main>{salon?<Suspense fallback="Opening AURA…"><Salon {...{name,line,category,logo,accent,hide,open}} choose={i=>{S(i);primary()}} back={onBackToAgency} quote={onGetSimilar}/></Suspense>:shop?<Suspense fallback="Opening shop…"><Shop {...{panel,open,index,hide,name,line,accent,logo,category}} back={onBackToAgency} quote={onGetSimilar} select={S} count={B}/></Suspense>:<Velluto tour={gym?<ClubTour line={line} hide={hide} choose={i=>{S(i);primary()}}/>:null} {...{slug,name,line,category,accent,logo,hide,open,count,tab,diet}} setTab={T} setDiet={D} choose={i=>{S(i);primary()}} back={onBackToAgency} quote={onGetSimilar}>{null}</Velluto>}<div className={'concept '+slug} style={{'--accent':cafe?'#613d23':salon?'#83483d':shop?'#703e2c':accent} as CSSProperties}>
  <dialog ref={dialog} aria-label={panel||'Preview'} onCancel={()=>P('')} onClick={e=>{if(e.target===dialog.current)P('')}}>
  <div className="sheet"><button className="close" aria-label="Close" onClick={()=>P('')}><X/></button><small>Fictional demo</small><h3>{panel}</h3>
  {panel==='Personalise'&&<><label>Business name<input maxLength={38} value={name} onChange={e=>N(e.target.value)}/></label><label>Tagline<input maxLength={80} value={line} onChange={e=>L(e.target.value)}/></label><label>Category<input maxLength={32} value={category} onChange={e=>C(e.target.value)}/></label><label>Accent<input type="color" value={accent} onChange={e=>A(e.target.value)}/></label><label>Logo · PNG, JPEG or WebP up to 2 MB<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const f=e.target.files?.[0];if(f&&f.size<=2000000&&/^image\/(png|jpeg|webp)$/.test(f.type)){I(URL.createObjectURL(f));M('')}else M('Choose a supported logo under 2 MB.')}}/></label>

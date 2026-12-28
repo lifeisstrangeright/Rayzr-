@@ -33,7 +33,7 @@ const stepStories = [
     'Share the weekly class timetable and let newcomers request a free trial session in seconds.'
   ],
   [
-    'Frame the salon lookbook with rose petals and softly lit portraits.',
+    'Walk through the doors of a Bandra salon and take a seat.',
     'Introduce your stylists and most-booked rituals with transparent durations and starting prices.',
     'Make scheduling effortless with service selection, preferred stylist and quick appointment slots.'
   ],
@@ -43,7 +43,7 @@ const stepStories = [
     'Review the bag and preview checkout.'
   ]
 ]
-const directions = ['Candlelight and copper type','Espresso brown and gold-rimmed porcelain','Copper lighting and a cinematic gym tour','Rose petals and editorial portraits','Cotton twill, soft linen and indigo denim']
+const directions = ['Candlelight and copper type','Espresso brown and gold-rimmed porcelain','Copper lighting and a cinematic gym tour','Walnut, brass and warm salon portraits','Cotton twill, soft linen and indigo denim']
 const slugs:Slug[]=['copper-table','brew-bloom','iron-district','aura','earth-theory']
 const industries:IndustryId[]=['restaurants','cafes','gyms','salons','products']
 const projects=slugs.map(id=>({id,title:brands[id][0]}))

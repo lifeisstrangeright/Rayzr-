@@ -331,3 +331,15 @@
  .velluto .v-hero{--push:.09}
  .velluto .v-hero .v-cup{translate:0 calc(-1svh * var(--beat))}
 }
+
+.food .serve-wrap{position:absolute;left:50%;top:46%;width:min(30vw,34svh);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
+.velluto.food .serve-wrap .handi{width:100%;top:50%}
+.serve-scene{position:absolute;inset:-50%;pointer-events:none}
+.serve-scene canvas{display:block;width:100%;height:100%}
+.velluto.food:not(.v-still) .serving .serve-wrap .handi{
+ margin:0;scale:none;translate:none;transform-origin:center;opacity:var(--pot-alpha,1);
+ transform:translate(-50%,-50%) translate(var(--pot-x,0%),var(--pot-y,0%)) rotate(var(--pot-angle,0deg)) scale(var(--pot-size,1));
+}
+.velluto.food .handi-track:has(.serving)::after{height:180svh}
+.food .serving .v-field{opacity:calc(1 - .68 * var(--lift))}
+@media(max-width:720px){.food .serve-wrap{top:37%;width:min(46vw,25svh)}}

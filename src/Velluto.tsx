@@ -103,7 +103,27 @@ export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDie
  const canvas=document.createElement('canvas')
  const gl=canvas.getContext('webgl2')
  gl?.getExtension('WEBGL_lose_context')?.loseContext()
- let frame=0
+ let frame=0,closed=false
+ let serving:ReturnType<typeof import('./Serve').serve>|undefined
+ const host=hero.querySelector<HTMLElement>('.serve-scene')
+ function stopServing(){
+   serving?.destroy();serving=undefined
+   hero.classList.remove('serving')
+ }
+ async function prepare(){
+   if(!host||!gl||reduced.matches||serving)return
+   const photo=hero.querySelector<HTMLImageElement>('.handi img')!
+   try{
+    const [mod]=await Promise.all([import('./Serve'),photo.decode()])
+    if(closed||reduced.matches||serving)return
+    serving=mod.serve(host,photo)
+    hero.classList.add('serving');update()
+   }catch{stopServing()}
+ }
+ function motion(){if(reduced.matches)stopServing();else prepare();update()}
+ function lost(){stopServing();update()}
+ host?.addEventListener('webglcontextlost',lost,true)
+ prepare()
  function paint(){
  frame=0
  const still=reduced.matches||!gl
@@ -125,7 +145,8 @@ export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDie
  hero.style.setProperty('--p',String(focus*.42+drift*.24))
  hero.style.setProperty('--drift',String(drift))
  if(food){
-   const progress=still||duration<1?1:clamp(phase/.82)
+   const progress=still||duration<1?1:clamp(phase/(serving ? .25 : .82))
+   if(serving&&track.bottom>=0&&track.top<=innerHeight)serving.draw(phase)
    const lift=progress*progress*(3-2*progress)
    hero.style.setProperty('--lift',String(lift))
    hero.style.setProperty('--lid-opacity',String(clamp((1-lift)*3)))
@@ -145,8 +166,8 @@ export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDie
  hero.addEventListener('pointermove',pointer)
  function update(){if(!frame)frame=requestAnimationFrame(paint)}
  paint()
- addEventListener('scroll',update,{passive:true});addEventListener('resize',update);reduced.addEventListener('change',update)
- return ()=>{hero.removeEventListener("pointermove",pointer);cancelAnimationFrame(frame);removeEventListener('scroll',update);removeEventListener('resize',update);reduced.removeEventListener('change',update)}
+ addEventListener('scroll',update,{passive:true});addEventListener('resize',update);reduced.addEventListener('change',motion)
+ return ()=>{hero.removeEventListener("pointermove",pointer);cancelAnimationFrame(frame);removeEventListener('scroll',update);removeEventListener('resize',update);reduced.removeEventListener('change',motion);closed=true;host?.removeEventListener('webglcontextlost',lost,true);stopServing()}
  },[])
  function chapter(i:number){
  const j=document.getElementById('v-track')!
@@ -162,10 +183,10 @@ export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDie
  <header>{mark}<nav>{nav}</nav><button className="v-back" onClick={back}>← Rayzr Studio</button><button className="v-toggle" aria-expanded={expanded} aria-label={expanded?"Close navigation":"Open navigation"} onClick={()=>toggle(!expanded)}>{expanded?'Close':'Menu'}</button><button className="v-btn" onClick={()=>store?open("Bag"):jump("hours")}>{store?"Bag ("+count+")":d?"Hours":"Visit us"} <ArrowUpRight/></button></header>
  {expanded&&<div className="v-dropdown">{nav}<button onClick={back}>← Rayzr Studio</button></div>}
  <h1 className={line.length>42?'v-long':''}><span>{first}{tail.length?'.':''}</span><span>{tail.join('. ').startsWith('It’s an ')?<>It’s an <em>experience.</em></>:<em>{tail.join('. ')}</em>}</span></h1>
- <Field/>{food?<div className="v-cup handi"><img src="/art/foodhero0.webp" alt="Kolkata dum biryani in a copper handi"/><HandiLid/></div>:cup}
+ <Field/>{food?<div className="serve-wrap"><div className="v-cup handi"><img src="/art/foodhero0.webp" alt="Kolkata dum biryani in a copper handi"/><HandiLid/></div><div className="serve-scene" aria-hidden="true"/></div>:cup}
  <div className="v-actions"><p>{d?brands[slug][8]:'Single-estate coffee from the hills of Karnataka, roasted in Bengaluru.'}</p><button className="v-btn" onClick={()=>jump('selection')}>{d?d.action:'Explore our coffee'} <ArrowRight/></button><button className="v-btn ghost" disabled={!!d&&!store&&hide.length===menu.length} onClick={()=>d?(store?open('Bag'):choose(Math.max(0,menu.findIndex((_,i)=>!hide.includes(i))))):jump('story')}>{d?d.cta:"Discover our story"} <ArrowRight/></button></div>
  <div className="v-origin">{d?<><small>— {d.feature[0]}</small><h3>{d.feature[1]}</h3>{d.feature[2]}<hr/><i>{d.feature[3]}</i><p>{d.feature[4]}</p></>:<><small>— On the bar today</small><h3>Chikkamagaluru</h3>Washed arabica · 1,350 m<hr/><i>Cocoa, jaggery, red cherry</i><p>18 g &nbsp; → &nbsp; 36 g &nbsp; · &nbsp; 93 °C</p></>}</div>
- <div className="v-edge"><button onClick={()=>jump(gym?"club-tour":"selection")}><ArrowDown/> {food?<><span className="handi-prompt">Scroll to open</span><span className="handi-static">Explore menu</span></>:gym?"Tour the gym":"Scroll to explore"}</button><small>{d?d.edge:'Roasted in-house every Tuesday'}</small></div>
+ <div className="v-edge"><button onClick={()=>jump(gym?"club-tour":"selection")}><ArrowDown/> {food?<><span className="handi-prompt">Scroll to serve</span><span className="handi-static">Explore menu</span></>:gym?"Tour the gym":"Scroll to explore"}</button><small>{d?d.edge:'Roasted in-house every Tuesday'}</small></div>
  <svg className="v-wave" viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden><path fill="#f2e9d8" d="M0 32Q240 -20 520 20T1000 12V51H0Z"/></svg>
  </section>
  </div>

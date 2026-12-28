@@ -37,8 +37,8 @@ export default function Salon({name,line,category,accent,logo,hide,choose,open,b
    const rect=walk.getBoundingClientRect(),height=stage.offsetHeight
    const p=still.matches?1:clamp(-rect.top/Math.max(1,rect.height-2.35*height))
    const set=(k:string,n:number)=>stage.style.setProperty('--'+k,String(n))
-   set('push',ramp(p,0,.44));set('pass',ramp(p,.22,.42));set('aisle',ramp(p,.26,.78))
-   set('chair',ramp(p,.59,.79));set('settle',ramp(p,.65,1));set('leave',ramp(p,0,.17))
+   set('push',ramp(p,0,.38));set('pass',ramp(p,.27,.37));set('aisle',ramp(p,.28,.73))
+   set('chair',ramp(p,.64,.73));set('settle',ramp(p,.65,.96));set('leave',ramp(p,0,.17))
    set('welcome',ramp(p,.75,.94));set('p',p)
    end.inert=p<.8
    page.classList.toggle('au-dark',rect.bottom-height<76)
@@ -69,7 +69,7 @@ export default function Salon({name,line,category,accent,logo,hide,choose,open,b
  <nav id="au-links" hidden={!expanded}>{[['story','Our studio'],['selection','Services'],['prices','Prices'],['hours','Visit']].map(([id,title])=><button key={id} onClick={()=>go(id)}>{title}</button>)}<button onClick={back}>← Rayzr Studio</button></nav>
  </header>
  <div className="au-track" id="v-top" tabIndex={-1}><section className="au-stage">
- <div className="au-scene" aria-hidden="true"><i/><i/><i/></div>
+ <div className="au-scene" aria-hidden="true"><img src="/art/auraScene0.webp" fetchPriority="high" alt=""/><img src="/art/auraScene1.webp" fetchPriority="low" alt=""/><img src="/art/auraScene2.webp" fetchPriority="low" alt=""/></div>
  <div className="au-start"><small>Bandra West · Mumbai</small><h1>{line}</h1><span>Scroll to step inside ↓</span></div>
  <div className="au-welcome"><p>Your chair is ready.</p><div>
  <button className="au-book" disabled={available<0} onClick={book}>Book a visit ↗</button><button onClick={()=>go('prices')}>See prices</button><button onClick={()=>go('story')}>Our studio</button></div></div>

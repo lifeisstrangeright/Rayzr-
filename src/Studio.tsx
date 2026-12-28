@@ -38,12 +38,12 @@ const stepStories = [
     'Make scheduling effortless with service selection, preferred stylist and quick appointment slots.'
   ],
   [
-    'Explore the daily routine and compare product textures.',
-    'Compare individual products and kits.',
+    'Pick a garment from the rail and choose a size.',
+    'Shop two complete looks, piece by piece.',
     'Review the bag and preview checkout.'
   ]
 ]
-const directions = ['Candlelight and copper type','Espresso brown and gold-rimmed porcelain','Industrial monochrome and signal red','Rose petals and editorial portraits','Sage, terracotta and sculpted packaging']
+const directions = ['Candlelight and copper type','Espresso brown and gold-rimmed porcelain','Copper lighting and a cinematic gym tour','Rose petals and editorial portraits','Cotton twill, soft linen and indigo denim']
 const slugs:Slug[]=['copper-table','brew-bloom','iron-district','aura','earth-theory']
 const industries:IndustryId[]=['restaurants','cafes','gyms','salons','products']
 const projects=slugs.map(id=>({id,title:brands[id][0]}))

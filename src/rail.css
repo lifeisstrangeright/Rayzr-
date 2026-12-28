@@ -1,0 +1,61 @@
+.concept.thread{--paper:#f2efe8;--ink:#22241d;--face:Arial,sans-serif;background:var(--paper);color:var(--ink);overflow:clip;font:15px/1.35 Arial,sans-serif}
+.thread :is(section,footer){padding:5vw;scroll-margin-top:72px}
+.thread header,.thread footer{display:flex;justify-content:space-between;align-items:center;gap:2vw}
+.thread header{position:sticky;top:0;height:72px;background:var(--paper);z-index:6}
+.thread header nav{display:flex;margin:0;gap:2vw}
+.thread button,.thread summary{font:700 12px/1.25 Arial;letter-spacing:.06em;text-transform:uppercase}
+.thread header .thread-logo{font:bold clamp(18px,2.3vw,42px)/1 Arial;letter-spacing:-.075em;margin-right:auto}
+.thread-logo img{max-height:45px}
+.thread .tote,.thread fieldset [aria-pressed=true]{background:var(--accent);color:white;padding:12px 18px}
+.thread :is(h1,h2){font:900 clamp(55px,9vw,15svh)/.95 Impact,'Arial Narrow',sans-serif;letter-spacing:-.025em;text-transform:uppercase;margin:1.5svh 0 4svh}
+.thread #rack{text-align:center;padding:4svh 0 3svh;display:flex;flex-direction:column;min-height:calc(100svh - 72px);justify-content:space-around}
+.rack{display:flex;justify-content:center;position:relative;padding:0 3vw}
+.rack:before{content:'';position:absolute;left:0;right:0;top:4%;height:7px;background:linear-gradient(#423320,#c2a67c,#654a32);box-shadow:0 5px 6px #55443225}
+.thread .rack button{width:min(23vw,47svh);padding:0}
+.thread-photo{display:block;aspect-ratio:1;width:100%;background:url(/art/rail.webp) no-repeat;background-size:300% 200%;clip-path:inset(0 0 5%);transform-origin:50% 5%}
+.thread-photo[aria-label="Wide jeans"]{background-size:300% 186%;clip-path:inset(0)}
+.rack .thread-photo{animation:thread-sway 1.4s ease-out;transition:transform .45s}
+.rack button:nth-child(even) .thread-photo{animation-delay:.13s}
+.rack button:is(:hover,:focus-visible) .thread-photo{transform:rotate(-5deg) translateY(-8px) scale(1.06)}
+.rack small{display:block;margin:5px}
+.thread #looks{background:#e0ddce;min-height:88svh;display:grid;grid-template-columns:31% 44% 25%;align-items:center}
+.thread-look{width:min(68vw,78svh);justify-self:center;animation:thread-in .55s ease-out;pointer-events:none}
+.thread-look .thread-photo{background-size:300% 189%;clip-path:inset(0)}
+.thread .switch-look button{border:1px solid;width:46px;margin:0 .6em;font-size:18px}
+.look-items{text-align:center}
+.thread .look-items button{width:min(100%,29svh);display:block;margin:auto}
+.thread .goods{grid-template-columns:repeat(4,minmax(0,1fr))}
+.thread .goods strong{font-weight:700;font-size:16px;letter-spacing:0}
+.thread .goods p{font-size:14px;line-height:1.55}
+.thread .tabs input{max-width:100%;border:1px solid;padding:12px}
+.thread .tabs [aria-pressed=true]{color:var(--accent);text-decoration:underline}
+.thread .rack-detail{display:block;width:min(31svh,65vw);transition:transform .3s}
+.thread .sheet h3{font-size:32px;font-weight:bold}
+.thread fieldset button{width:44px;padding:0;border:1px solid #4443}
+.thread fieldset [aria-pressed=true]{padding:0}
+.thread footer{border-top:1px solid #38312444}
+.bag-flight{position:fixed;left:50%;top:50%;width:190px;height:230px;transform:translate(-50%,-50%);z-index:10;pointer-events:none;animation:tote-in 1.15s both}
+.bag-flight span:last-child{position:absolute;inset:28% 0 0;display:grid;place-items:center;font-weight:900;letter-spacing:-.05em;color:#822c1b;background:repeating-linear-gradient(90deg,#dfcfad,#eadabc 2px);box-shadow:0 18px 30px #30221142}
+.bag-flight:before{content:'';position:absolute;left:27%;width:46%;height:58%;border:10px solid #c4b694;border-radius:50%}
+.bag-flight .thread-photo{animation:drop-piece .7s both}
+@keyframes thread-sway{0%{transform:rotate(9deg)}42%{transform:rotate(-5deg)}72%{transform:rotate(2deg)}}
+@keyframes thread-in{from{opacity:0;transform:translateX(-10%)}}
+@keyframes drop-piece{0%{transform:translateY(-80%)}100%{transform:translateY(36%) scale(.55)}}
+@keyframes tote-in{0%{transform:translate(-50%,60svh)}25%,65%{transform:translate(-50%,-40%)}100%{transform:translate(36vw,-47svh) scale(.08)}}
+@media(max-width:740px){
+.thread header{padding:0 3vw;height:62px}.thread header button{font-size:10px}.thread .tote{padding:8px}.thread header .thread-logo{font-size:17px}
+.thread #rack{padding:3svh 0;min-height:calc(100svh - 62px)}
+.rack{display:grid;grid-template-columns:1fr 1fr;gap:2svh 0;padding:0}
+.rack:before{display:none}.thread .rack button{width:100%;font-size:10px;position:relative}
+.rack button:before{content:'';position:absolute;top:4%;left:0;right:0;height:4px;background:#80684b}
+.rack .thread-photo{width:min(47vw,24svh);margin:auto}
+.thread #looks{grid-template-columns:58% 42%;min-height:77svh}.thread #looks>div:first-child{grid-column:1/-1;text-align:center}
+.thread-look{width:96vw}.thread .goods{grid-template-columns:1fr 1fr;gap:14px}
+.thread footer button{font-size:10px}.thread .sheet{padding:22px}
+}
+@media(prefers-reduced-motion:reduce){.thread *{animation:none!important;transition:none!important}}
+.concept.thread header nav{display:flex;align-items:center}
+.thread .thread-photo{mix-blend-mode:multiply}
+.thread #looks .thread-look{mix-blend-mode:multiply}
+.thread .look-items button{mix-blend-mode:multiply}
+@media(max-width:420px){.concept.thread header{padding:0 8px}.concept.thread header nav{margin:0;gap:8px}.thread header .thread-logo{font-size:15px}.thread header button{letter-spacing:0}.thread header .tote{padding:6px}}

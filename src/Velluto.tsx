@@ -1,3 +1,4 @@
+import CafePour from './CafePour'
 import Dessert from './Dessert'
 import {editions} from './editions'
 import {brands,type Slug} from './catalog'
@@ -126,7 +127,7 @@ export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDie
  prepare()
  function paint(){
  frame=0
- const still=reduced.matches||!gl
+ const still=reduced.matches||(!gl&&!!d&&!gym)
  page.classList.toggle('v-still',still)
  const h=hero.getBoundingClientRect(),j=journey.getBoundingClientRect(),r=rail.getBoundingClientRect()
  const track=hero.parentElement!.getBoundingClientRect()
@@ -182,17 +183,18 @@ export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDie
  <section className="v-hero">
  <header>{mark}<nav>{nav}</nav><button className="v-back" onClick={back}>← Rayzr Studio</button><button className="v-toggle" aria-expanded={expanded} aria-label={expanded?"Close navigation":"Open navigation"} onClick={()=>toggle(!expanded)}>{expanded?'Close':'Menu'}</button><button className="v-btn" onClick={()=>store?open("Bag"):jump("hours")}>{store?"Bag ("+count+")":d?"Hours":"Visit us"} <ArrowUpRight/></button></header>
  {expanded&&<div className="v-dropdown">{nav}<button onClick={back}>← Rayzr Studio</button></div>}
+ {tour?tour:!d?<CafePour line={line} menu={menu} hide={hide} images={menuImages} choose={choose} jump={jump}/>:<>
  <h1 className={line.length>42?'v-long':''}><span>{first}{tail.length?'.':''}</span><span>{tail.join('. ').startsWith('It’s an ')?<>It’s an <em>experience.</em></>:<em>{tail.join('. ')}</em>}</span></h1>
  <Field/>{food?<div className="serve-wrap"><div className="v-cup handi"><img src="/art/foodhero0.webp" alt="Kolkata dum biryani in a copper handi"/><HandiLid/></div><div className="serve-scene" aria-hidden="true"/></div>:cup}
  <div className="v-actions"><p>{d?brands[slug][8]:'Single-estate coffee from the hills of Karnataka, roasted in Bengaluru.'}</p><button className="v-btn" onClick={()=>jump('selection')}>{d?d.action:'Explore our coffee'} <ArrowRight/></button><button className="v-btn ghost" disabled={!!d&&!store&&hide.length===menu.length} onClick={()=>d?(store?open('Bag'):choose(Math.max(0,menu.findIndex((_,i)=>!hide.includes(i))))):jump('story')}>{d?d.cta:"Discover our story"} <ArrowRight/></button></div>
  <div className="v-origin">{d?<><small>— {d.feature[0]}</small><h3>{d.feature[1]}</h3>{d.feature[2]}<hr/><i>{d.feature[3]}</i><p>{d.feature[4]}</p></>:<><small>— On the bar today</small><h3>Chikkamagaluru</h3>Washed arabica · 1,350 m<hr/><i>Cocoa, jaggery, red cherry</i><p>18 g &nbsp; → &nbsp; 36 g &nbsp; · &nbsp; 93 °C</p></>}</div>
- <div className="v-edge"><button onClick={()=>jump(gym?"club-tour":"selection")}><ArrowDown/> {food?<><span className="handi-prompt">Scroll to serve</span><span className="handi-static">Explore menu</span></>:gym?"Tour the gym":"Scroll to explore"}</button><small>{d?d.edge:'Roasted in-house every Tuesday'}</small></div>
+ <div className="v-edge"><button onClick={()=>jump("selection")}><ArrowDown/> {food?<><span className="handi-prompt">Scroll to serve</span><span className="handi-static">Explore menu</span></>:"Scroll to explore"}</button><small>{d?d.edge:'Roasted in-house every Tuesday'}</small></div>
  <svg className="v-wave" viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden><path fill="#f2e9d8" d="M0 32Q240 -20 520 20T1000 12V51H0Z"/></svg>
+ </>}
  </section>
  </div>
- {tour}
  <section className="v-menu" id="selection" tabIndex={-1}>
- <div className="v-head"><h2>{d?.menu[0]||'Pulled.'}<br/>{d?.menu[1]||'Poured.'}<br/><em>{d?.menu[2]||'Perfected.'}</em></h2><div><p>{d?d.intro:'Six ways to enjoy our house roast. Choose a cup to plan your visit.'}</p>{!d&&<button onClick={()=>open('QR menu')}>QR menu ↗</button>}</div></div>
+ <div className="v-head"><h2>{d?.menu[0]||'Pulled.'}<br/>{d?.menu[1]||'Poured.'}<br/><em>{d?.menu[2]||'Perfected.'}</em></h2><div><p>{d?d.intro:'Explore our coffees, kitchen favourites and fresh bakes.'}</p>{!d&&<button onClick={()=>open('QR menu')}>QR menu ↗</button>}</div></div>
   {store?<div className="concept earth-theory v-shop">{children}</div>:<>
  <div className="v-filters">{['All',...new Set(menu.map(m=>m[2]))].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}{food&&<select aria-label="Diet" value={diet} onChange={e=>setDiet(e.target.value)}><option>All</option><option>Veg</option><option>Non-veg</option></select>}</div>
  <div className="v-grid">{menu.map(([drink,price,group,desc],i)=>hide.includes(i)||(tab==='All'&&diet==='All'?(!food&&!!d&&i>=6):(tab!=='All'&&group!==tab)||(diet!=='All'&&desc.includes('Non-veg')!==(diet==='Non-veg')))?null:<button key={drink} onClick={()=>choose(i)}><img loading="lazy" src={food || !d ? `/art/${menuImages[drink]}.webp` : photo(salon&&i===6?8:salon&&i===1?2:salon&&i===2?1:i>5?i%6:i)} alt={drink}/><strong>{drink}<b>₹{price}</b></strong><p>{desc}</p></button>)}</div>

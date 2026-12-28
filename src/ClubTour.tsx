@@ -1,39 +1,63 @@
-import {useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
+import {catalog} from './catalog'
 import './clubTour.css'
 
-const zones = [
-  {name:'Strength', photo:0, x:28, y:34, text:'Find the squat racks and free weights. Ask Aditi for a first walk through the barbell setup.'},
-  {name:'Cardio', photo:3, x:70, y:34, text:'Choose a treadmill for a warm-up or a longer session at your own pace.'},
-  {name:'Group studio', photo:1, x:50, y:52, text:'Meet the group on the central training floor for Monday strength sessions at 7 am.'},
-  {name:'Boxing', photo:4, x:21, y:62, text:'Explore the bag area with Rehan and ask about Tuesday conditioning at 6 pm.'},
-  {name:'Coaching', photo:2, x:80, y:66, text:'Meet a coach for a floor walk and discuss which sessions fit your week.'}
-]
-
-export default function ClubTour({selected,change,book}:{selected:string[],change:(names:string[])=>void,book?:()=>void}){
- const [active,setActive]=useState<number|null>(null)
- const [lit,setLit]=useState(true)
- const [labels,setLabels]=useState(true)
- const zone=active===null?null:zones[active]
- const next=(delta:number)=>setActive(i=>i===null?(delta>0?0:zones.length-1):(i+delta+zones.length)%zones.length)
- return <section id="club-tour" tabIndex={-1} className="club-tour" aria-label="Explore Iron District"
- onKeyDown={e=>{if(e.key==='Escape')setActive(null)
- if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();next(e.key==='ArrowLeft'?-1:1)}}}>
- <div className="club-heading"><div><small>Lower Parel / Mumbai</small><h2>Tour the <em>floor.</em></h2></div>
- <button onClick={()=>setActive(null)} aria-pressed={!zone}>Floor plan</button></div>
- <div className="club-layout">
- <div className={'club-view'+(lit?'':' dim')}>
- <img loading="lazy" src="/art/district-floor.webp" alt="Cutaway plan of Iron District gym" className="club-map"/>
- {zone&&<img key={zone.name} className="club-photo" src={'/art/iron'+zone.photo+'.webp'} alt={zone.name+' equipment and training'}/>}
- {!zone&&zones.map((z,i)=><button className="club-pin" key={z.name} style={{left:z.x+'%',top:z.y+'%'}} aria-label={'Enter '+z.name} onClick={()=>setActive(i)}><b>{i+1}</b>{labels&&<span>{z.name}</span>}</button>)}
- {zone&&<div className="club-mini" aria-label="Select a zone">{zones.map((z,i)=><button key={z.name} aria-label={z.name} aria-pressed={i===active} onClick={()=>setActive(i)}>{i+1}</button>)}</div>}
+const film='https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261216_075950_92b83b6a-b2f5-4cc9-8670-b633e9ff612d.mp4'
+const keys=[[0,0],[.38,3.45],[.49,3.76],[.7,4.32],[.76,4.45],[.9,5.96],[1,6.1]]
+const plans=catalog['iron-district']
+function step(p:number,a:number,b:number){
+ const t=Math.max(0,Math.min(1,(p-a)/(b-a)))
+ return t*t*(3-2*t)
+}
+export default function ClubTour({line,hide,choose}:{line:string,hide:number[],choose:(i:number)=>void}){
+ const ref=useRef<HTMLDivElement>(null)
+ const [beat,setBeat]=useState(0)
+ useEffect(()=>{
+  const el=ref.current!,hero=el.parentElement!,track=hero.parentElement!,video=el.querySelector('video')!
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+  let target=0,raf=0
+  function seek(){
+   if(video.readyState<1||video.seeking||!Number.isFinite(video.duration))return
+   const time=Math.max(0,Math.min(target,video.duration-.045))
+   if(Math.abs(video.currentTime-time)>.018)video.currentTime=time
+  }
+  function ready(){if(video.readyState>=2)video.style.opacity='1';seek()}
+  function fallback(){video.style.opacity='0'}
+  function draw(){
+   raf=0
+   const box=track.getBoundingClientRect()
+   const p=reduce.matches?0:Math.max(0,Math.min(1,-box.top/Math.max(1,box.height-hero.clientHeight)))
+   const k=Math.max(1,keys.findIndex(pair=>p<=pair[0])),a=keys[k-1],b=keys[k]
+   target=a[1]+(b[1]-a[1])*(p-a[0])/(b[0]-a[0])
+   seek()
+   const set=(name:string,v:number)=>el.style.setProperty('--'+name,String(v))
+   set('walk',step(p,0,.42));set('turn',step(p,.25,.405));set('up',step(p,.745,.895));set('ramp',step(p,.38,.78))
+   set('exit',step(p,.03,.22));set('distance',p)
+   setBeat(p<.22?0:p<.39?1:p<.55?2:p<.76?3:p<.86?4:5)
+  }
+  function schedule(){if(!raf)raf=requestAnimationFrame(draw)}
+  function start(){if(!reduce.matches&&!video.hasAttribute('src'))video.src=film;schedule()}
+  video.addEventListener('loadeddata',ready);video.addEventListener('seeked',ready);video.addEventListener('error',fallback)
+  const observer=new ResizeObserver(schedule);observer.observe(track)
+  window.addEventListener('scroll',schedule,{passive:true});reduce.addEventListener('change',start)
+  start()
+  return ()=>{observer.disconnect();cancelAnimationFrame(raf);window.removeEventListener('scroll',schedule);reduce.removeEventListener('change',start)
+   video.removeEventListener('loadeddata',ready);video.removeEventListener('seeked',ready);video.removeEventListener('error',fallback);video.removeAttribute('src');video.load()}
+ },[])
+ const trial=plans.findIndex((_,i)=>!hide.includes(i))
+ const [first,...end]=line.split('. ')
+ return <div ref={ref} className="club-film" id="club-tour">
+  <div className="club-view" aria-hidden="true"><i/><i/><i/><video muted playsInline preload="auto"/></div>
+  <div className="club-title" inert={beat!==0}>
+   <small>Lower Parel &nbsp; / &nbsp; Mumbai</small>
+   <h1>{first}.{end.length>0&&<em>{end.join('. ')}</em>}</h1>
+   {trial>=0&&<button onClick={()=>choose(trial)}>Book a free trial ↗</button>}
+  </div>
+  {beat===1&&<div className="club-sign">01 &nbsp; / &nbsp; Training floor</div>}
+  {beat===2&&<div className="club-zone"><small>02 / Strength</small><h2>At the rack</h2><p>Free weights, squat racks and a coach to guide your first session.</p>{trial>=0&&<button onClick={()=>choose(trial)}>Try a session ↗</button>}</div>}
+  {beat===3&&<div className="club-plans">{plans.map(([name,price,kind,desc],i)=>hide.includes(i)?null:<button key={name} onClick={()=>choose(i)}><small>0{i+1} / {kind}</small><strong>{name} ↗</strong><span>{desc}</span><b>₹{price.toLocaleString('en-IN')} / month</b></button>)}</div>}
+  {beat===5&&<div className="club-zone"><small>03 / Iron District</small><h2>One floor.<br/>Your pace.</h2><p>Lower Parel, Mumbai · 5 am – 10 pm</p><button onClick={()=>document.getElementById('selection')?.scrollIntoView()}>Compare memberships ↓</button></div>}
+  <div className="club-guide"><button onClick={()=>document.getElementById('selection')?.scrollIntoView()}>Memberships ↓</button><small>{['Scroll to enter','Training floor','Strength','Choose your plan','The club','Overview'][beat]}</small></div>
+  <div className="club-meter"/>
  </div>
- <div className="club-info">
- <div className="club-controls"><button role="switch" aria-checked={lit} onClick={()=>setLit(!lit)}>Lights</button>{!zone&&<button role="switch" aria-checked={labels} onClick={()=>setLabels(!labels)}>Labels</button>}</div>
- <div aria-live="polite"><h3>{zone?.name||'Five training zones'}</h3><p>{zone?.text||'Choose a numbered spot to see inside. Add the areas you want to explore on your first visit.'}</p></div>
- {zone&&<button className="club-add" aria-pressed={selected.includes(zone.name)} onClick={()=>change(selected.includes(zone.name)?selected.filter(n=>n!==zone.name):[...selected,zone.name])}>{selected.includes(zone.name)?'✓ Added · Remove':'+ Add to trial'}</button>}
- <div className="club-arrows"><button onClick={()=>next(-1)} aria-label="Previous zone">←</button><span>{active===null?'Overview':'0'+(active+1)+' / 05'}</span><button onClick={()=>next(1)} aria-label="Next zone">→</button></div>
- {selected.length>0&&<p className="club-picked">Your trial · {selected.join(' / ')}</p>}
- {book&&<button className="v-btn" onClick={book}>Free trial ↗</button>}
- </div></div>
- </section>
 }

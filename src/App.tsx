@@ -17,7 +17,7 @@ const DEMO_META: Record<DemoSlug, { title: string; industry: IndustryId }> = {
     industry: 'cafes',
   },
   'iron-district': {
-    title: 'Iron District — Concept Demo | Rayzr Digital',
+    title: 'Copperline Gym — Concept Demo | Rayzr Digital',
     industry: 'gyms',
   },
   'aura': {
@@ -110,6 +110,23 @@ export default function App() {
     setSelectedPackage('');setSelectedIndustry('');setQuotePayload(quote);
     scrollToContact();
   };
+
+  useEffect(() => {
+    if (activeDemo !== 'iron-district') return;
+    function navigate(event: MessageEvent) {
+      const frame = document.querySelector<HTMLIFrameElement>('#copperline');
+      if (event.origin !== location.origin || event.source !== frame?.contentWindow) return;
+      if (event.data === 'Rayzr Studio') handleBackToAgency();
+      if (event.data === 'Get a similar site') handleGetSimilarFromDemo('gyms');
+    }
+    window.addEventListener('message', navigate);
+    return () => window.removeEventListener('message', navigate);
+  }, [activeDemo]);
+
+  if (activeDemo === 'iron-district') {
+    return <iframe id="copperline" title="Copperline Gym" src="/copperline/"
+      style={{position:'fixed', inset:0, width:'100%', height:'100%', border:0, background:'#150b04'}} />;
+  }
 
   if (activeDemo) {
     const demoProps = {

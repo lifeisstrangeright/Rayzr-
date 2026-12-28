@@ -12,7 +12,7 @@ const names = ['Restaurant','Café','Gym','Salon','E-commerce']
 const stories = [
   'Let diners see the room, browse the seasonal menu and request a table while they’re deciding where to eat.',
   'A QR menu gives guests prices, sizes and seasonal specials without a wait at the counter.',
-  'Help first-time visitors compare memberships, check the weekly timetable and request a trial.',
+  'Take visitors through the strength floor, compare memberships and preview a free trial.',
   'Put treatment times, prices and stylist profiles together so guests can plan a visit before requesting an appointment.',
   'Let shoppers browse a hanging rail, turn garments over and add a complete look to their tote.'
 ]
@@ -28,9 +28,9 @@ const stepStories = [
     'Guide visitors from the signature coffees to opening hours and a table request.'
   ],
   [
-    'Showcase the strength floor and coaching energy with bold, high-contrast mobile design.',
-    'Present month-to-month memberships side by side with zero hidden fees or clutter.',
-    'Share the weekly class timetable and let newcomers request a free trial session in seconds.'
+    'Follow the copper lights from the entrance to the squat racks.',
+    'Compare gym access, classes and coaching across three plans.',
+    'Choose a coach and preview a first visit to Copperline Gym.'
   ],
   [
     'Walk through the doors of a Bandra salon and take a seat.',

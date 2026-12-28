@@ -115,9 +115,11 @@ export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDie
    if(!host||!gl||reduced.matches||serving)return
    const photo=hero.querySelector<HTMLImageElement>('.handi img')!
    try{
-    const [mod]=await Promise.all([import('./Serve'),photo.decode()])
+    const atlas=new Image()
+    atlas.src='/art/serve.webp'
+    const [mod]=await Promise.all([import('./Serve'),photo.decode(),atlas.decode()])
     if(closed||reduced.matches||serving)return
-    serving=mod.serve(host,photo)
+    serving=mod.serve(host,photo,atlas)
     hero.classList.add('serving');update()
    }catch{stopServing()}
  }
@@ -146,7 +148,7 @@ export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDie
  hero.style.setProperty('--p',String(focus*.42+drift*.24))
  hero.style.setProperty('--drift',String(drift))
  if(food){
-   const progress=still||duration<1?1:clamp(phase/(serving ? .25 : .82))
+   const progress=still||duration<1?1:clamp(phase/(serving ? .145 : .82))
    if(serving&&track.bottom>=0&&track.top<=innerHeight)serving.draw(phase)
    const lift=progress*progress*(3-2*progress)
    hero.style.setProperty('--lift',String(lift))

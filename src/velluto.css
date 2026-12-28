@@ -340,6 +340,27 @@
  margin:0;scale:none;translate:none;transform-origin:center;opacity:var(--pot-alpha,1);
  transform:translate(-50%,-50%) translate(var(--pot-x,0%),var(--pot-y,0%)) rotate(var(--pot-angle,0deg)) scale(var(--pot-size,1));
 }
-.velluto.food .handi-track:has(.serving)::after{height:180svh}
+.velluto.food .handi-track:has(.serving)::after{height:460svh}
 .food .serving .v-field{opacity:calc(1 - .68 * var(--lift))}
 @media(max-width:720px){.food .serve-wrap{top:37%;width:min(46vw,25svh)}}
+
+.serve-scene canvas{position:absolute;inset:0}
+.food .handi canvas{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 14px 16px #18050180)}
+.food .handi canvas:not([hidden]) ~ img{visibility:hidden}
+.food .handi:has(canvas:not([hidden])) .handi-steam{opacity:0}
+.food .serving .serve-wrap{width:min(25vw,36svh)}
+@media(max-width:720px){.food .serving .serve-wrap{width:min(50vw,26svh)}}
+
+@media(min-width:721px){
+ .velluto.food .serving .v-actions{left:3.5%;width:21%}
+ .velluto.food .serving .v-origin{right:3.5%;max-width:21%}
+ .velluto.food .serving .v-actions button{max-width:100%;padding-inline:10px}
+}
+@media(min-width:721px) and (max-aspect-ratio:6/5), (min-width:721px) and (max-width:960px) and (min-height:680px){
+ .velluto.food .serving .serve-wrap{top:36%;width:min(44vw,27svh)}
+ .velluto.food .serving h1>span+span{top:54%;font-size:min(8.3vw,7svh)}
+ .velluto.food .serving .v-origin{display:none}
+ .velluto.food .serving .v-actions{width:92%;left:4%;top:68%;transform:none;display:flex;justify-content:center;align-items:center;gap:12px;text-align:center;flex-wrap:wrap}
+ .velluto.food .serving .v-actions p{width:100%;max-width:100%;margin:0;padding:0 12vw}
+ .velluto.food .serving .v-actions button{margin:0}
+}

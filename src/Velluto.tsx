@@ -8,6 +8,7 @@ import {Bean,ArrowUpRight,ArrowRight,ArrowDown} from 'lucide-react'
 import {catalog} from './catalog'
 import './velluto.css'
 import './cafePour.css'
+import DumStory from './DumStory'
 
 const menuImages: Record<string, string> = {
   "Espresso": "v0",
@@ -59,32 +60,6 @@ function Field({count=38}:{count?:number}){
  return <i key={i} style={{left:(count>50?x*100:50+Math.cos(i*2.4)*(14+18*x))+'%',top:(count>50?y*120-10:50+Math.sin(i*2.4)*(16+13*y))+'%',width:(count>50?4+rand(4)*9:1+rand(4)*2.6)+'%',backgroundPosition:(i%2)*100+'% '+(i%4>1?100:0)+'%', '--turn':rand(5)*360+'deg','--depth':(rand(6)-.5)*45+'vh','--spin':(rand(7)-.5)*540+'deg'} as CSSProperties}/>
  })}</div>
 }
-function HandiLid(){
- return <>
- <div className="handi-steam" aria-hidden="true"><i/><i/><i/></div>
- <svg className="handi-lid" viewBox="0 0 400 400" aria-hidden="true">
-  <defs>
-   <linearGradient id="rim">
-    {['#642604','#ffcc81','#b45824','#f89d54','#4d180b','#bd6536','#451304'].map((color,i)=><stop key={i} offset={i/6} stopColor={color}/>)}
-   </linearGradient>
-   <radialGradient id="copper" cx=".28" cy=".24" r=".8">
-    <stop stopColor="#fff0b9"/><stop offset=".19" stopColor="#ffbf64"/><stop offset=".4" stopColor="#d5732e"/><stop offset=".72" stopColor="#8d3513"/><stop offset=".9" stopColor="#461404"/><stop offset="1" stopColor="#a64e20"/>
-   </radialGradient>
-   <filter id="brushed"><feTurbulence baseFrequency=".49" numOctaves="3" seed="6"/><feColorMatrix type="saturate" values="0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
-  </defs>
-  <ellipse cx="200" cy="141" rx="167" ry="109" fill="#2c0d03"/>
-  <ellipse cx="200" cy="135" rx="168" ry="110" fill="url(#rim)"/>
-  <ellipse cx="200" cy="129" rx="167" ry="109" stroke="#ffcc84" strokeWidth="2" fill="url(#copper)"/>
-  <ellipse cx="200" cy="122" rx="154" ry="102" stroke="url(#rim)" strokeWidth="5" fill="#6d2b0e"/>
-  <ellipse cx="200" cy="114" rx="150" ry="106" fill="url(#copper)"/>
-  <ellipse cx="200" cy="114" rx="150" ry="106" filter="url(#brushed)" opacity=".14"/>
-  {[136,131,65,60].map(r=><ellipse key={r} cx="200" cy={83+r*.19} rx={r} ry={r*.69} stroke="url(#rim)" strokeWidth="2" fill="none"/>)}
-  <ellipse cx="212" cy="104" rx="47" ry="22" fill="#471200" opacity=".45"/>
-  <ellipse cx="200" cy="91" rx="41" ry="24" fill="url(#copper)" stroke="url(#rim)" strokeWidth="4"/>
-  <path d="M176 54 Q191 81 173 90 Q201 112 227 90 Q210 81 224 54Z" fill="url(#rim)"/>
-  <ellipse cx="200" cy="52" rx="37" ry="26" fill="url(#copper)" stroke="url(#rim)" strokeWidth="3"/>
- </svg></>
-}
 function Cup({hero,subject}:{hero?:string,subject?:string}){return <div className="v-cup"><img src={hero?"/art/"+hero+".webp":"/art/cup.webp"} alt={subject||"Ivory cup with a gold rim, leaf latte art and matching saucer"}/></div>}
 type Props={tour?:React.ReactNode,slug:Slug,children:React.ReactNode,count:number,tab:string,diet:string,setTab:(s:string)=>void,setDiet:(s:string)=>void,name:string,line:string,logo:string,category:string,accent:string,hide:number[],open:(p:string)=>void,choose:(i:number)=>void,back:()=>void,quote:()=>void}
 export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDiet,name,line,logo,category,accent,hide,open,choose,back,quote}:Props){
@@ -105,29 +80,7 @@ export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDie
  const canvas=document.createElement('canvas')
  const gl=canvas.getContext('webgl2')
  gl?.getExtension('WEBGL_lose_context')?.loseContext()
- let frame=0,closed=false
- let serving:ReturnType<typeof import('./Serve').serve>|undefined
- const host=hero.querySelector<HTMLElement>('.serve-scene')
- function stopServing(){
-   serving?.destroy();serving=undefined
-   hero.classList.remove('serving')
- }
- async function prepare(){
-   if(!host||!gl||reduced.matches||serving)return
-   const photo=hero.querySelector<HTMLImageElement>('.handi img')!
-   try{
-    const atlas=new Image()
-    atlas.src='/art/serve.webp'
-    const [mod]=await Promise.all([import('./Serve'),photo.decode(),atlas.decode()])
-    if(closed||reduced.matches||serving)return
-    serving=mod.serve(host,photo,atlas)
-    hero.classList.add('serving');update()
-   }catch{stopServing()}
- }
- function motion(){if(reduced.matches)stopServing();else prepare();update()}
- function lost(){stopServing();update()}
- host?.addEventListener('webglcontextlost',lost,true)
- prepare()
+ let frame=0
  function paint(){
  frame=0
  const still=reduced.matches||(!gl&&!!d&&!gym)
@@ -148,14 +101,7 @@ export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDie
  hero.style.setProperty('--beat',String(beat))
  hero.style.setProperty('--p',String(focus*.42+drift*.24))
  hero.style.setProperty('--drift',String(drift))
- if(food){
-   const progress=still||duration<1?1:clamp(phase/(serving ? .145 : .82))
-   if(serving&&track.bottom>=0&&track.top<=innerHeight)serving.draw(phase)
-   const lift=progress*progress*(3-2*progress)
-   hero.style.setProperty('--lift',String(lift))
-   hero.style.setProperty('--lid-opacity',String(clamp((1-lift)*3)))
-   hero.style.setProperty('--steam',String(Math.sin(lift*Math.PI)*.8+lift*.2))
- }
+
  journey.style.setProperty('--p',String(p))
  journey.style.setProperty('--size',String(.48+.57*clamp(p/2)))
  journey.style.setProperty('--fade',String(clamp((3.95-p)*1.6)))
@@ -170,8 +116,8 @@ export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDie
  hero.addEventListener('pointermove',pointer)
  function update(){if(!frame)frame=requestAnimationFrame(paint)}
  paint()
- addEventListener('scroll',update,{passive:true});addEventListener('resize',update);reduced.addEventListener('change',motion)
- return ()=>{hero.removeEventListener("pointermove",pointer);cancelAnimationFrame(frame);removeEventListener('scroll',update);removeEventListener('resize',update);reduced.removeEventListener('change',motion);closed=true;host?.removeEventListener('webglcontextlost',lost,true);stopServing()}
+ addEventListener('scroll',update,{passive:true});addEventListener('resize',update);reduced.addEventListener('change',update)
+ return ()=>{hero.removeEventListener("pointermove",pointer);cancelAnimationFrame(frame);removeEventListener('scroll',update);removeEventListener('resize',update);reduced.removeEventListener('change',update)}
  },[])
  function chapter(i:number){
  const j=document.getElementById('v-track')!
@@ -182,13 +128,13 @@ export default function Velluto({tour,slug,children,count,tab,diet,setTab,setDie
  const nav=links.map(([id,title])=><button key={id} onClick={()=>{toggle(false);jump(id)}}>{title}</button>)
  const [first,...tail]=line.split('. ')
  return <div ref={root} className={'velluto '+(d?.skin||'cafe')} style={{'--gold':accent} as CSSProperties}>
- <div id="v-top" tabIndex={-1} className={food?'v-opening handi-track':'v-opening'}>
+ <div id="v-top" tabIndex={-1} className={food?'v-opening dum-track':'v-opening'}>
  <section className="v-hero">
- {d&&<header>{mark}<nav>{nav}</nav><button className="v-back" onClick={back}>← Rayzr Studio</button><button className="v-toggle" aria-expanded={expanded} aria-label={expanded?"Close navigation":"Open navigation"} onClick={()=>toggle(!expanded)}>{expanded?'Close':'Menu'}</button><button className="v-btn" onClick={()=>store?open("Bag"):jump("hours")}>{store?"Bag ("+count+")":d?"Hours":"Visit us"} <ArrowUpRight/></button></header>}
+ {d&&!food&&<header>{mark}<nav>{nav}</nav><button className="v-back" onClick={back}>← Rayzr Studio</button><button className="v-toggle" aria-expanded={expanded} aria-label={expanded?"Close navigation":"Open navigation"} onClick={()=>toggle(!expanded)}>{expanded?'Close':'Menu'}</button><button className="v-btn" onClick={()=>store?open("Bag"):jump("hours")}>{store?"Bag ("+count+")":d?"Hours":"Visit us"} <ArrowUpRight/></button></header>}
  {expanded&&<div className="v-dropdown">{nav}<button onClick={back}>← Rayzr Studio</button></div>}
- {tour?tour:!d?<CafePour name={name} category={category} logo={logo} back={back} open={open} line={line} menu={menu} hide={hide} images={menuImages} choose={choose} jump={jump}/>:<>
+ {food?<DumStory {...{name,menu,hide,choose,jump,back,open}} browse={group=>{setTab(group);setDiet('All');jump('selection')}}/>:tour?tour:!d?<CafePour name={name} category={category} logo={logo} back={back} open={open} line={line} menu={menu} hide={hide} images={menuImages} choose={choose} jump={jump}/>:<>
  <h1 className={line.length>42?'v-long':''}><span>{first}{tail.length?'.':''}</span><span>{tail.join('. ').startsWith('It’s an ')?<>It’s an <em>experience.</em></>:<em>{tail.join('. ')}</em>}</span></h1>
- <Field/>{food?<div className="serve-wrap"><div className="v-cup handi"><img src="/art/foodhero0.webp" alt="Kolkata dum biryani in a copper handi"/><HandiLid/></div><div className="serve-scene" aria-hidden="true"/></div>:cup}
+ <Field/>{cup}
  <div className="v-actions"><p>{d?brands[slug][8]:'Single-estate coffee from the hills of Karnataka, roasted in Bengaluru.'}</p><button className="v-btn" onClick={()=>jump('selection')}>{d?d.action:'Explore our coffee'} <ArrowRight/></button><button className="v-btn ghost" disabled={!!d&&!store&&hide.length===menu.length} onClick={()=>d?(store?open('Bag'):choose(Math.max(0,menu.findIndex((_,i)=>!hide.includes(i))))):jump('story')}>{d?d.cta:"Discover our story"} <ArrowRight/></button></div>
  <div className="v-origin">{d?<><small>— {d.feature[0]}</small><h3>{d.feature[1]}</h3>{d.feature[2]}<hr/><i>{d.feature[3]}</i><p>{d.feature[4]}</p></>:<><small>— On the bar today</small><h3>Chikkamagaluru</h3>Washed arabica · 1,350 m<hr/><i>Cocoa, jaggery, red cherry</i><p>18 g &nbsp; → &nbsp; 36 g &nbsp; · &nbsp; 93 °C</p></>}</div>
  <div className="v-edge"><button onClick={()=>jump("selection")}><ArrowDown/> {food?<><span className="handi-prompt">Scroll to serve</span><span className="handi-static">Explore menu</span></>:"Scroll to explore"}</button><small>{d?d.edge:'Roasted in-house every Tuesday'}</small></div>

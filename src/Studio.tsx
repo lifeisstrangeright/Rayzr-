@@ -18,7 +18,7 @@ const stories = [
 ]
 const stepStories = [
   [
-    'Follow a handi of biryani from the spice market to the table.',
+    'Watch Kolkata dum biryani come together, layer by layer.',
     'Organise starters, tandoori favourites and prices cleanly for effortless mobile browsing.',
     'Let guests preview a table request with their party size, preferred time and occasion.'
   ],
@@ -43,7 +43,7 @@ const stepStories = [
     'Shop six looks, one piece at a time or as a complete kit.'
   ]
 ]
-const directions = ['Candlelight and copper type','Linen, caramel crema and clear glass','Copper lighting and a cinematic gym tour','Walnut, brass and warm salon portraits','Cotton twill, soft linen and indigo denim']
+const directions = ['Saffron, hammered copper and ivory type','Linen, caramel crema and clear glass','Copper lighting and a cinematic gym tour','Walnut, brass and warm salon portraits','Cotton twill, soft linen and indigo denim']
 const slugs:Slug[]=['copper-table','brew-bloom','iron-district','aura','earth-theory']
 const industries:IndustryId[]=['restaurants','cafes','gyms','salons','products']
 const projects=slugs.map(id=>({id,title:brands[id][0]}))

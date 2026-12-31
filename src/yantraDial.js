@@ -34,7 +34,7 @@ function ray(c,n,r1,r2,w,fill){
 }
 function star(c,color,r){
  const g=c.createConicGradient(-.45,0,0)
- gradient(g,[.74,1.16,1.62,1.09,.64,.78,1.14,1.53,1.09,.74].map(k=>shade(color,k)))
+ gradient(g,[.42,.81,1.34,.83,.38,.48,.86,1.25,.89,.42].map(k=>shade(color,k)))
  disk(c,r,g)
  let n=172
  for(let i=0;i<2000;i++){
@@ -43,7 +43,7 @@ function star(c,color,r){
  }
  disk(c,r,gradient(c.createRadialGradient(0,0,0,0,0,r),['#0001','#0000','#0000','#0001','#0007']))
 }
-export function layout(n){return n===0?[[-214,0,30],[214,0,24],[0,218,60]]:n===1?[[-214,0,30],[214,0,60]]:[[0,218,60]]}
+export function layout(n){return n===0?[[-201,0,30],[201,0,24],[0,204,60]]:n===1?[[-201,0,30],[201,0,60]]:[[0,204,60]]}
 export function artwork(canvas,options){
  const c=canvas.getContext('2d'),[d,s,m,,l]=options
  const [color,small,metal]=options.map((n,i)=>palettes[i][n][1])
@@ -51,37 +51,44 @@ export function artwork(canvas,options){
  c.save();c.translate(canvas.width/2,canvas.height/2);c.scale(canvas.width/1000,canvas.height/1000)
  star(c,color,501)
  // A fine engine-turned rosette cut into the centre of the dial.
- c.save();c.globalAlpha=.17;c.strokeStyle=ink;c.lineWidth=.9
+ c.save();c.globalAlpha=.112;c.strokeStyle=ink;c.lineWidth=.9
  for(let i=0;i<116;i++){
   c.rotate(TAU/116);c.beginPath();c.ellipse(0,172,51,172,.3,0,TAU);c.stroke()
  }
  c.restore()
- disk(c,485,ink,1.5);disk(c,448,ink,1.2);disk(c,352,ink,1)
+ disk(c,485,ink,1.5);disk(c,448,ink,1.2);disk(c,348,ink,.85)
  for(let i=0;i<300;i++)ray(c,i/300,i%25===0?448:i%5===0?460:477,485,i%25===0?5:i%5===0?2.5:1,ink)
  for(let i=0;i<12;i++){
-  c.save();c.rotate(i*TAU/12);label(c,((i*5||60)+'').padStart(2,'0'),-407,21,ink);c.restore()
+  c.save();c.rotate(i*TAU/12);label(c,((i*5||60)+'').padStart(2,'0'),-420,18,ink);c.restore()
  }
  // Paired applied indices are carried on the 3D model.
  const edge=sheen(c,metal,334)
- c.save();c.translate(0,-280);c.fillStyle=d===2?'#53391a':edge
+ c.save();c.translate(0,-288);c.fillStyle=d===2?'#53391a':edge
  for(const k of [-1,1]){c.beginPath();c.moveTo(0,24);c.lineTo(k*37,-15);c.lineTo(k*16,-10);c.fill()}
  c.restore()
- label(c,'VĀYU',-208,56,ink,'Georgia',11)
- label(c,'BENGALURU',-160,15,ink,'Arial',5)
+ label(c,'VĀYU',-219,55,ink,'Georgia',10)
+ label(c,'BENGALURU',-172,16,ink,'Arial',4)
  if(l===1){label(c,'YANTRA',151,23,ink,'Georgia',5);label(c,'AUTOMATIC',192,14,ink,'Arial',3)}
- else label(c,'AUTOMATIC',l===2?-92:-112,14,ink,'Arial',3)
+ else if(l===2)label(c,'AUTOMATIC',-104,15,ink,'Arial',3)
  const dark=s===1||s===3||(!s&&d===2)
  const si=dark?'#231a16':'#fff2d9'
  for(const [x,y,n] of layout(l)){
   c.save();c.translate(x,y)
   disk(c,138,'#05050075');disk(c,134,sheen(c,metal,134));disk(c,128,'#291e17')
-  disk(c,125,gradient(c.createLinearGradient(0,-125,0,125),[shade(small||color,.64),shade(small||color,1.08),small||color]))
-  for(let i=5;i<125;i+=2.5)disk(c,i,'#0f0b081e',1)
+  const finish=small||color
+  const sun=c.createConicGradient(-.83,0,0)
+  gradient(sun,[.73,.96,1.22,.86,.68,.78,1.19,.99,.73].map(v=>shade(finish,v)))
+  disk(c,126,sun)
+  const bevel=c.createRadialGradient(7,8,28,1,1,124)
+  bevel.addColorStop(0,'#1a110433');bevel.addColorStop(.73,'#10080000');bevel.addColorStop(.9,'#180f0514');bevel.addColorStop(1,'#16090094')
+  disk(c,125,bevel)
+  for(let i=5;i<125;i+=2.9)disk(c,i,'#0f0b0839',1)
   disk(c,65,si,1);disk(c,119,si,1)
   for(let j=0;j<60;j++)ray(c,j/60,j%5===0?99:108,119,j%5===0?3.8:1.4,si)
-  for(let j=0;j<4;j++){
-   const a=j*TAU/4;c.save();c.translate(82*Math.sin(a),-82*Math.cos(a))
-   label(c,String((j||4)*n/4%1? '·':(j||4)*n/4),0,22,si);c.restore()
+  const count=n===30?3:4
+  for(let j=0;j<count;j++){
+   const a=j*TAU/count;c.save();c.translate(82*Math.sin(a),-82*Math.cos(a))
+   label(c,String((j||count)*n/count),0,23,si);c.restore()
   }
   c.restore()
  }

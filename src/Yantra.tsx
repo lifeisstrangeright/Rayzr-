@@ -1,5 +1,5 @@
 import {useLayoutEffect,useRef,useState,type CSSProperties} from 'react'
-import {ArrowDown,ArrowRight,ArrowUpRight,RotateCcw,Plus,Minus,MoveHorizontal,Menu,X,Download,Link2,FlipHorizontal2,Check} from 'lucide-react'
+import {ArrowDown,ArrowRight,ArrowUpRight,RotateCcw,Plus,Minus,MoveHorizontal,Menu,X,Download,Link2,FlipHorizontal2,Check,Scan} from 'lucide-react'
 import {defaults,palettes,fields,pose,ease} from './yantraDial'
 import {flat} from './yantraFlat'
 import './yantra.css'
@@ -14,7 +14,7 @@ function readCode(){
  if(values.every((v,i)=>palettes[i][v]))return values
 }
 function Mark(){return <svg aria-hidden width="33" height="25" viewBox="0 0 34 24" fill="currentColor"><path d="M0 2h6l10 15-1.4 2L0 2Zm9 0h5l4 6-2 3L9 2Zm20 0h5L17 23l-1.3-2L29 2Zm-9 0h5l-8 11-1-1.3L20 2Z"/></svg>}
-type Config={w:number,h:number,p:number,turn:number,tilt:number,zoom:number,tick:number,opts:number[]}
+type Config={w:number,h:number,p:number,turn:number,tilt:number,zoom:number,tick:number,opts:number[],photo?:boolean}
 type Api={draw:(s:Config)=>void,dispose:()=>void}
 const info=[
  ['Case','40 mm','A stepped bezel frames the minute track.'],
@@ -41,7 +41,7 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
   const v=view.current
   v.turn=(rear?0:Math.PI)+.22;v.tilt=.1;flip(!rear);api.current?.request()
  }
- function magnify(n:number){view.current.zoom=n;scale(n);api.current?.request()}
+ function magnify(n:number){n=Math.round(n*10)/10;view.current.zoom=n;scale(n);api.current?.request()}
  function reset(){
   view.current.turn=0;view.current.tilt=0;flip(false);magnify(1)
  }
@@ -64,6 +64,10 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
   const previous=history.scrollRestoration;history.scrollRestoration='manual'
   let model:Api|undefined,destroyed=false,frame=0,timer=0,last=0,at=-1,target=0,total=0,velocity=0
   const request=()=>{if(!destroyed&&!frame)frame=requestAnimationFrame(draw)}
+  // First frame baked from this model. Use the same framing before WebGL is ready.
+  const opening=new Image()
+  opening.onload=opening.onerror=request
+  opening.src='/art/yantra-open.webp'
   function resize(){
    s.w=stage.clientWidth;s.h=stage.clientHeight
    total=Math.max(1,el.offsetHeight-stage.offsetHeight)
@@ -119,23 +123,38 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
    stage.classList.toggle('vy-portrait',compact)
    if(still.matches)s.tick=0
    else if(!document.hidden){
-    s.tick=p>.25?Math.floor(now/1000):0
-    clearTimeout(timer);if(p>.25)timer=window.setTimeout(request,1010-now%1000)
+    s.tick=ease(p,.245,.318)*Math.floor(now*.006)/6
+    clearTimeout(timer);if(p>.245&&!frame&&!dialog.current?.open)timer=window.setTimeout(request,170-now%(1000/6))
    }
    if(model){
     try{model.draw(s);web.style.visibility='visible';poster.style.visibility='hidden'}
     catch{lost()}
+   }else if(p===0&&codeFor(s.opts)===codeFor(defaults)&&(!opening.complete||opening.naturalWidth)){
+    const dpr=Math.min(devicePixelRatio,2,2048/Math.max(s.w,s.h))
+    poster.width=Math.round(s.w*dpr);poster.height=Math.round(s.h*dpr)
+    if(opening.naturalWidth){
+     const c=poster.getContext('2d')!
+     c.setTransform(dpr,0,0,dpr,0,0)
+     c.drawImage(opening,x-2.05*r,y-2.05*r,4.1*r,4.1*r)
+    }
    }else plain.draw(s)
   }
   function save(){
-   if(model)model.draw(s);else plain.draw(s)
+   if(!model)plain.draw(s)
    const out=document.createElement('canvas');out.width=1500;out.height=1800
    const c=out.getContext('2d')!,img=model?web:poster
    const {x,y,r}=pose(s.p,s.w,s.h),z=r*s.zoom
    const k=440/z
    c.fillStyle='#eae7dd';c.fillRect(0,0,out.width,out.height)
    c.save();c.beginPath();c.rect(0,210,1500,1260);c.clip()
-   c.drawImage(img,750-k*x,840-k*y,k*s.w,k*s.h);c.restore()
+   // Render a fresh plate at export resolution, independent of the phone screen.
+   if(model){
+    try{
+     model.draw({...s,w:1500,h:1260,p:1,photo:true})
+     c.drawImage(web,0,210,1500,1260)
+    }finally{model.draw(s)}
+   }else c.drawImage(img,750-k*x,840-k*y,k*s.w,k*s.h)
+   c.restore()
    c.textAlign='center';c.fillStyle='#132f29';c.font='60px Georgia';c.fillText('V Ā Y U',750,119)
    c.font='30px Arial';c.fillText('YANTRA    /    Nº 01     ·     '+codeFor(s.opts),750,175)
    c.font='34px Georgia';c.fillText(s.opts.map((n,i)=>palettes[i][n][0]).join('    ·    '),750,1595)
@@ -164,7 +183,7 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
   window.addEventListener('scroll',scroll,{passive:true});window.addEventListener('hashchange',sync)
   document.addEventListener('visibilitychange',request);still.addEventListener('change',request)
   return ()=>{
-   destroyed=true;api.current=null;history.scrollRestoration=previous
+   destroyed=true;opening.onload=opening.onerror=null;api.current=null;history.scrollRestoration=previous
    cancelAnimationFrame(startup);clearTimeout(timer);cancelAnimationFrame(frame);ro.disconnect()
    window.removeEventListener('scroll',scroll);window.removeEventListener('hashchange',sync)
    document.removeEventListener('visibilitychange',request);still.removeEventListener('change',request)
@@ -212,8 +231,9 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
    onLostPointerCapture={()=>{pointer.current=null}}
    onKeyDown={e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();rotate(e.key==='ArrowLeft'?-.22:e.key==='ArrowRight'?.22:0,e.key==='ArrowUp'?-.18:e.key==='ArrowDown'?.18:0)}}/>
   <div className="vy-tools">
-   <button aria-label="Zoom out" disabled={zoom<=.8} onClick={()=>magnify(Math.max(.8,zoom-.2))}><Minus/></button>
-   <button aria-label="Zoom in" disabled={zoom>=1.6} onClick={()=>magnify(Math.min(1.6,zoom+.2))}><Plus/></button>
+   <button aria-label="Zoom out" disabled={zoom<=(mode==='3d'?.4:.8)} onClick={()=>magnify(Math.max(mode==='3d'?.4:.8,zoom-.2))}><Minus/></button>
+   <button aria-label="Zoom in" disabled={zoom>=2.2} onClick={()=>magnify(Math.min(2.2,zoom+.2))}><Plus/></button>
+   {mode==='3d'&&<button aria-label="Show whole watch" title="Show whole watch" aria-pressed={zoom<=.4} onClick={()=>magnify(zoom<=.4?1:.4)}><Scan/></button>}
    <button onClick={reverse}><FlipHorizontal2/>{rear?'Front':'Back'}</button>
    <button aria-label="Reset view" onClick={reset}><RotateCcw/></button>
   </div>
@@ -236,7 +256,7 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
  <nav aria-label="Progress">{chapters.map((name,i)=><button key={name} aria-current={i===chapter?'step':undefined} aria-label={'View '+name} onClick={()=>go(i)}><span/></button>)}</nav>
  <button className="vy-next" onClick={()=>chapter===3?quote():go(chapter+1)}>{chapter===3?'Get a similar site':chapter===0?'Scroll to assemble':'Next chapter'} {chapter===3?<ArrowUpRight/>:<ArrowDown/>}</button>
  </footer>
- <dialog ref={dialog} aria-label="Save your design" onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
+ <dialog ref={dialog} aria-label="Save your design" onClose={()=>api.current?.request()} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
   <div><button className="vy-close" aria-label="Close" onClick={()=>dialog.current?.close()}><X/></button>
    <small>Vāyu / Yantra &nbsp; · &nbsp; {codeFor(options)}</small><h2>Your edition.</h2>
    {fields.map((field,i)=><p key={field}>{field}<b>{palettes[i][options[i]][0]}</b></p>)}

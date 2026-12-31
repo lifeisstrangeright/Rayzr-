@@ -8,13 +8,14 @@ function PhoneStageScreen({projectIndex:i,stepIndex:k,alt}:{projectIndex:number;
 import './studio.css'
 import './journey.css'
 
-const names = ['Restaurant','Café','Gym','Salon','E-commerce']
+const names = ['Restaurant','Café','Gym','Salon','E-commerce','Watches']
 const stories = [
   'Let diners see the room, browse the seasonal menu and request a table while they’re deciding where to eat.',
   'A QR menu gives guests prices, sizes and seasonal specials without a wait at the counter.',
   'Take visitors through the strength floor, compare memberships and preview a free trial.',
   'Put treatment times, prices and stylist profiles together so guests can plan a visit before requesting an appointment.',
-  'Let shoppers browse a hanging rail, turn garments over and add a complete look to their tote.'
+  'Let shoppers browse a hanging rail, turn garments over and add a complete look to their tote.',
+  'Assemble a mechanical watch, turn it over and customise the case, strap and dials in 3D.'
 ]
 const stepStories = [
   [
@@ -41,12 +42,17 @@ const stepStories = [
     'Drag the rail to browse twelve pieces of garden workwear.',
     'Lift a piece off the rail, turn it over and choose a size.',
     'Shop six looks, one piece at a time or as a complete kit.'
+  ],
+  [
+    'Begin with the separate layers of a Bengaluru watch concept.',
+    'See the wheels mesh and the case close as you scroll.',
+    'Choose the colours, turn the watch over and save your design.'
   ]
 ]
-const directions = ['Saffron, hammered copper and ivory type','Linen, caramel crema and clear glass','Copper lighting and a cinematic gym tour','Walnut, brass and warm salon portraits','Cotton twill, soft linen and indigo denim']
+const directions = ['Saffron, hammered copper and ivory type','Linen, caramel crema and clear glass','Copper lighting and a cinematic gym tour','Walnut, brass and warm salon portraits','Cotton twill, soft linen and indigo denim','Malachite, polished brass and a sunburst dial']
 const slugs:Slug[]=['copper-table','brew-bloom','iron-district','aura','earth-theory']
-const industries:IndustryId[]=['restaurants','cafes','gyms','salons','products']
-const projects=slugs.map(id=>({id,title:brands[id][0]}))
+const industries:IndustryId[]=['restaurants','cafes','gyms','salons','products','products']
+const projects=[...slugs.map(id=>({id,title:brands[id][0]})),{id:'vayu',title:'Vāyu'}]
 const link = (i:number)=>'#/demo/'+projects[i].id
 function Logo(){
   return <a className="logo" href="#top"><img src="/mark.svg" width="38" height="32" alt=""/>Rayzr<span>Digital</span></a>
@@ -83,13 +89,14 @@ function Devices({i,hero=false}:{i:number;hero?:boolean}){
     <div className="hand"><Shot i={i} phone urgent={hero}/></div>
   </div>
 }
-const colors=['#b6a3d3','#b9d6aa','#ff956c','#f5b7ca','#8ccfc3']
+const colors=['#b6a3d3','#b9d6aa','#ff956c','#f5b7ca','#8ccfc3','#e4c48f']
 const benefits=[
   ['Set the scene','Show the menu','Fill a table'],
   ['Welcome guests','Explore roasts','Plan a visit'],
   ['Show the floor','Compare plans','Try a session'],
   ['Meet the studio','Find a stylist','Book a visit'],
-  ['Browse the rail','Choose a piece','Shop the looks']
+  ['Browse the rail','Choose a piece','Shop the looks'],
+  ['Exploded view','See the movement','Make it yours']
 ]
 function Screen({i,step=0}:{i:number;step?:number}){
   return <span className="shell"><PhoneStageScreen projectIndex={i} stepIndex={step} alt={projects[i].title+' on mobile'}/></span>
@@ -107,19 +114,19 @@ export function Hero(){
   useEffect(()=>{previous.current=i},[i])
   function select(n:number){
     auto(false)
-    set((n+5)%5)
+    set((n+projects.length)%projects.length)
   }
   function toggleAuto(){
     if(play){
       auto(false)
     }else{
-      set(n=>(n+1)%5)
+      set(n=>(n+1)%projects.length)
       auto(true)
     }
   }
   useEffect(()=>{
     if(!play)return
-    const timer=setInterval(()=>{if(!document.hidden)set(n=>(n+1)%5)},3600)
+    const timer=setInterval(()=>{if(!document.hidden)set(n=>(n+1)%projects.length)},3600)
     return ()=>clearInterval(timer)
   },[play])
   useEffect(()=>{
@@ -188,7 +195,8 @@ export function Hero(){
         if(Math.abs(delta)>40){last.current=Date.now();select(i-Math.sign(delta))}
       }}>
         {projects.map((item,j)=>{
-          const k=(j-i+7)%5-2
+          const k=(j-i+projects.length+2)%projects.length-2
+          if(k>2)return null
           return <button type="button" key={item.id} className={'slot place'+(k+2)} aria-pressed={i===j} aria-label={(i===j?'Open ':'Select ')+item.title} onClick={()=>{
             if(Date.now()-last.current<350)return
             if(i===j)window.location.assign(link(i))
@@ -197,7 +205,7 @@ export function Hero(){
         })}
         <div className="origin"/>
       </div>
-      <div className="digits"><b>0{i+1}</b> / 05<button type="button" aria-pressed={play} onClick={toggleAuto}>{play?'Ⅱ Pause':'▷ Autoplay'}</button></div>
+      <div className="digits"><b>0{i+1}</b> / 0{projects.length}<button type="button" aria-pressed={play} onClick={toggleAuto}>{play?'Ⅱ Pause':'▷ Autoplay'}</button></div>
       <button type="button" className="round prev" aria-label="Previous project" onClick={()=>select(i-1)}><ArrowLeft/></button>
       <button type="button" className="round next" aria-label="Next project" onClick={()=>select(i+1)}><ArrowRight/></button>
       <div className="orbitText">
@@ -218,7 +226,7 @@ export function Hero(){
     </section>
     <div className="fly" aria-hidden="true"><Screen i={i} step={frontStep}/><span className="reverse"><PhoneStageScreen projectIndex={i} stepIndex={1} alt={p.title+' on mobile'}/></span></div>
     <section className="shelf" id="range">
-      <h2>Pick a project.</h2><p>We design and develop premium websites for restaurants, cafés, gyms, salons and online stores. Explore all five website concepts.</p>
+      <h2>Pick a project.</h2><p>We design and develop premium websites for restaurants, cafés, gyms, salons and online stores. Explore all six website concepts.</p>
       <div className="lineup">{projects.map((item,j)=><a key={item.id} href={link(j)} style={{background:colors[j]}}>
         <small>0{j+1} / {names[j]}</small><span className={i===j?'landing':''}><Screen i={j}/></span><strong>{item.title} ↗</strong>
       </a>)}</div>
@@ -227,6 +235,7 @@ export function Hero(){
 }
 function Sample({i}:{i:number}){
   const [tab,set]=useState(0)
+  if(projects[i].id==='vayu')return <details className="sample"><summary>Explore watch features</summary><p>Reversible assembly, an exhibition caseback and a customiser with 720 combinations. Save a design as an image or link.</p></details>
   const items=catalog[slugs[i]]
   return <details className="sample"><summary>Explore {names[i].toLowerCase()} features</summary>
     {items.slice(0,3).map(([name],n)=><button key={name} aria-pressed={n===tab} onClick={()=>set(n)}>{name}</button>)}

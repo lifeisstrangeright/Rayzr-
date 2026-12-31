@@ -1,0 +1,119 @@
+// Artwork shared by the mechanical model, the 2D preview and exported design.
+export const palettes=[
+ [['Malachite','#126653'],['Indigo','#294677'],['Porcelain','#eedfc2'],['Garnet','#872d42'],['Onyx','#2b3036']],
+ [['Tonal',null],['Ivory','#f0dbb4'],['Midnight','#1c2430'],['Copper','#c37850']],
+ [['Champagne','#e5ad60'],['Steel','#d9dedf'],['Rose gold','#eda181']],
+ [['Espresso','#482219'],['Tan','#a85b31'],['Black','#1c1e20'],['Forest','#123d34']],
+ [['Triple',null],['Twin',null],['Small seconds',null]]
+]
+export const defaults=[0,1,0,0,0]
+export const fields=['Dial','Subdials','Case','Strap','Layout']
+export const TAU=2*Math.PI
+export const clamp=x=>Math.min(1,Math.max(0,x))
+export function ease(x,a,b){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
+export const mix=(a,b,t)=>a+(b-a)*t
+export function surface(w,h=w){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+export function shade(hex,k){
+ const rgb=[1,3,5].map(i=>Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*k)))
+ return 'rgb('+rgb.join(',')+')'
+}
+function gradient(g,colors){colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));return g}
+export function sheen(ctx,c,r){
+ return gradient(ctx.createLinearGradient(-r,-r*.55,r,r*.55),[shade(c,.37),shade(c,1.3),'#fff7df',shade(c,.86),shade(c,.38),shade(c,1.32),shade(c,.69),'#fffaee',shade(c,.45)])
+}
+export function disk(ctx,r,c,stroke=0){
+ ctx.beginPath();ctx.arc(0,0,r,0,TAU)
+ if(stroke){ctx.lineWidth=stroke;ctx.strokeStyle=c;ctx.stroke()}else{ctx.fillStyle=c;ctx.fill()}
+}
+function label(c,str,y,size,fill,font='Arial',track=0){
+ c.fillStyle=fill;c.font=size+'px '+font;c.textAlign='center';c.textBaseline='middle'
+ c.letterSpacing=track+'px';c.fillText(str,track/2,y);c.letterSpacing='0px'
+}
+function ray(c,n,r1,r2,w,fill){
+ c.save();c.rotate(n*TAU);c.fillStyle=fill;c.fillRect(-w/2,-r2,w,r2-r1);c.restore()
+}
+function star(c,color,r){
+ const g=c.createConicGradient(-.45,0,0)
+ gradient(g,[.74,1.16,1.62,1.09,.64,.78,1.14,1.53,1.09,.74].map(k=>shade(color,k)))
+ disk(c,r,g)
+ let n=172
+ for(let i=0;i<2000;i++){
+  n=n*16807%2147483647
+  ray(c,i/2000,0,r,n%4*.25,(n%2)?'#fff1':'#0001')
+ }
+ disk(c,r,gradient(c.createRadialGradient(0,0,0,0,0,r),['#0001','#0000','#0000','#0001','#0007']))
+}
+export function layout(n){return n===0?[[-214,0,30],[214,0,24],[0,218,60]]:n===1?[[-214,0,30],[214,0,60]]:[[0,218,60]]}
+export function artwork(canvas,options){
+ const c=canvas.getContext('2d'),[d,s,m,,l]=options
+ const [color,small,metal]=options.map((n,i)=>palettes[i][n][1])
+ const ink=d===2?'#292521':'#fff2dc'
+ c.save();c.translate(canvas.width/2,canvas.height/2);c.scale(canvas.width/1000,canvas.height/1000)
+ star(c,color,501)
+ // A fine engine-turned rosette cut into the centre of the dial.
+ c.save();c.globalAlpha=.17;c.strokeStyle=ink;c.lineWidth=.9
+ for(let i=0;i<116;i++){
+  c.rotate(TAU/116);c.beginPath();c.ellipse(0,172,51,172,.3,0,TAU);c.stroke()
+ }
+ c.restore()
+ disk(c,485,ink,1.5);disk(c,448,ink,1.2);disk(c,352,ink,1)
+ for(let i=0;i<300;i++)ray(c,i/300,i%25===0?448:i%5===0?460:477,485,i%25===0?5:i%5===0?2.5:1,ink)
+ for(let i=0;i<12;i++){
+  c.save();c.rotate(i*TAU/12);label(c,((i*5||60)+'').padStart(2,'0'),-407,21,ink);c.restore()
+ }
+ // Paired applied indices are carried on the 3D model.
+ const edge=sheen(c,metal,334)
+ c.save();c.translate(0,-280);c.fillStyle=d===2?'#53391a':edge
+ for(const k of [-1,1]){c.beginPath();c.moveTo(0,24);c.lineTo(k*37,-15);c.lineTo(k*16,-10);c.fill()}
+ c.restore()
+ label(c,'VĀYU',-208,56,ink,'Georgia',11)
+ label(c,'BENGALURU',-160,15,ink,'Arial',5)
+ if(l===1){label(c,'YANTRA',151,23,ink,'Georgia',5);label(c,'AUTOMATIC',192,14,ink,'Arial',3)}
+ else label(c,'AUTOMATIC',l===2?-92:-112,14,ink,'Arial',3)
+ const dark=s===1||s===3||(!s&&d===2)
+ const si=dark?'#231a16':'#fff2d9'
+ for(const [x,y,n] of layout(l)){
+  c.save();c.translate(x,y)
+  disk(c,138,'#05050075');disk(c,134,sheen(c,metal,134));disk(c,128,'#291e17')
+  disk(c,125,gradient(c.createLinearGradient(0,-125,0,125),[shade(small||color,.64),shade(small||color,1.08),small||color]))
+  for(let i=5;i<125;i+=2.5)disk(c,i,'#0f0b081e',1)
+  disk(c,65,si,1);disk(c,119,si,1)
+  for(let j=0;j<60;j++)ray(c,j/60,j%5===0?99:108,119,j%5===0?3.8:1.4,si)
+  for(let j=0;j<4;j++){
+   const a=j*TAU/4;c.save();c.translate(82*Math.sin(a),-82*Math.cos(a))
+   label(c,String((j||4)*n/4%1? '·':(j||4)*n/4),0,22,si);c.restore()
+  }
+  c.restore()
+ }
+ c.restore()
+}
+export function leather(color){
+ const cv=surface(360,1024),c=cv.getContext('2d')
+ c.fillStyle=gradient(c.createLinearGradient(0,0,360,0),[shade(color,.27),color,shade(color,1.28),color,shade(color,.83),shade(color,1.17),shade(color,.32)])
+ c.fillRect(0,0,360,1024)
+ let seed=92
+ const noise=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(let i=0;i<70000;i++){
+  c.fillStyle=i%2?'#fffee920':'#08030041'
+  c.fillRect(360*noise(),1024*noise(),noise()*4,noise()*2)
+ }
+ for(let x of [19,341]){
+  c.fillStyle='#11070055';c.fillRect(x-5,0,10,1024)
+  for(let i=0;i<32;i++){
+   c.fillStyle='#130c09';c.fillRect(x-2,i*32,5,26)
+   c.fillStyle='#e0bd919c';c.fillRect(x-2,i*32,4,23)
+  }
+ }
+ return cv
+}
+// The shared projection keeps the 3D and canvas layouts aligned in every chapter.
+export function pose(p,w,h){
+ const compact=w<740&&h>w*.96
+ const a=ease(p,.075,.34),b=ease(p,.39,.64),k=ease(p,.748,.931)
+ const blend=(x,y,z,last)=>mix(mix(mix(x,y,a),z,b),last,k)
+ const r=compact?blend(Math.min(w*.302,h*.142),Math.min(w*.362,h*.17),Math.min(w*.328,h*.179),Math.min(w*.293,h*.136)):
+ blend(Math.min(w*.173,h*.205),Math.min(w*.173,h*.255),Math.min(w*.194,h*.265),Math.min(w*.19,h*.266))
+ return {r,x:w*(compact?.5:blend(.645,.5,.5,.306)),
+ y:h*(compact?blend(.593,.50,.5,.30):blend(.51,.515,.51,.52)),
+ compact,a,b,k,rx:blend(-.904,-2.85,-.04,-.10),ry:blend(.14,.18,0,-.22),rz:blend(-.38,-.5,0,-.17)}
+}

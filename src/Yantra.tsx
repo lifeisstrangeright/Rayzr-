@@ -64,10 +64,39 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
   const previous=history.scrollRestoration;history.scrollRestoration='manual'
   let model:Api|undefined,destroyed=false,frame=0,timer=0,last=0,at=-1,target=0,total=0,velocity=0
   const request=()=>{if(!destroyed&&!frame)frame=requestAnimationFrame(draw)}
-  // First frame baked from this model. Use the same framing before WebGL is ready.
-  const opening=new Image()
-  opening.onload=opening.onerror=request
-  opening.src='/art/yantra-open.webp'
+  // Use studio renders of this watch for the initial frame and for browsers
+  // without WebGL. Other chapters are fetched only if they are needed.
+  const plates=new Map<string,HTMLImageElement>()
+  function plate(name:string){
+   let img=plates.get(name)
+   if(!img){
+    img=new Image()
+    img.onload=img.onerror=request
+    img.src='/art/yantra-'+name+'.webp'
+    plates.set(name,img)
+   }
+   return img
+  }
+  if(!readCode())plate('open')
+  function drawPreview(){
+   const {x,y,r}=pose(s.p,s.w,s.h)
+   const name=['open','calibre','face',Math.cos(s.turn)<0?'reverse':'design'][at]
+   if(codeFor(s.opts)!==codeFor(defaults)||!name){plain.draw(s);return}
+   const image=plate(name)
+   if(!image.naturalWidth){
+    if(image.complete)plain.draw(s)
+    return
+   }
+   const dpr=Math.min(Math.max(devicePixelRatio,1.25),2,2048/Math.max(s.w,s.h))
+   const width=Math.round(s.w*dpr),height=Math.round(s.h*dpr)
+   if(poster.width!==width||poster.height!==height){poster.width=width;poster.height=height}
+   const c=poster.getContext('2d')!
+   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,s.w,s.h)
+   const w=r*(at===0?4.1:3)*(at===3?s.zoom:1)
+   const h=w*image.naturalHeight/image.naturalWidth
+   c.imageSmoothingQuality='high'
+   c.drawImage(image,x-w/2,y-h/2,w,h)
+  }
   function resize(){
    s.w=stage.clientWidth;s.h=stage.clientHeight
    total=Math.max(1,el.offsetHeight-stage.offsetHeight)
@@ -122,25 +151,17 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
    stage.classList.toggle('vy-build',part===3)
    stage.classList.toggle('vy-portrait',compact)
    if(still.matches)s.tick=0
-   else if(!document.hidden){
+   else if(!document.hidden&&(model||codeFor(s.opts)!==codeFor(defaults))){
     s.tick=ease(p,.245,.318)*Math.floor(now*.006)/6
     clearTimeout(timer);if(p>.245&&!frame&&!dialog.current?.open)timer=window.setTimeout(request,170-now%(1000/6))
    }
    if(model){
     try{model.draw(s);web.style.visibility='visible';poster.style.visibility='hidden'}
     catch{lost()}
-   }else if(p===0&&codeFor(s.opts)===codeFor(defaults)&&(!opening.complete||opening.naturalWidth)){
-    const dpr=Math.min(devicePixelRatio,2,2048/Math.max(s.w,s.h))
-    poster.width=Math.round(s.w*dpr);poster.height=Math.round(s.h*dpr)
-    if(opening.naturalWidth){
-     const c=poster.getContext('2d')!
-     c.setTransform(dpr,0,0,dpr,0,0)
-     c.drawImage(opening,x-2.05*r,y-2.05*r,4.1*r,4.1*r)
-    }
-   }else plain.draw(s)
+   }else drawPreview()
   }
   function save(){
-   if(!model)plain.draw(s)
+   if(!model)drawPreview()
    const out=document.createElement('canvas');out.width=1500;out.height=1800
    const c=out.getContext('2d')!,img=model?web:poster
    const {x,y,r}=pose(s.p,s.w,s.h),z=r*s.zoom
@@ -183,7 +204,7 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
   window.addEventListener('scroll',scroll,{passive:true});window.addEventListener('hashchange',sync)
   document.addEventListener('visibilitychange',request);still.addEventListener('change',request)
   return ()=>{
-   destroyed=true;opening.onload=opening.onerror=null;api.current=null;history.scrollRestoration=previous
+   destroyed=true;plates.forEach(img=>{img.onload=img.onerror=null});api.current=null;history.scrollRestoration=previous
    cancelAnimationFrame(startup);clearTimeout(timer);cancelAnimationFrame(frame);ro.disconnect()
    window.removeEventListener('scroll',scroll);window.removeEventListener('hashchange',sync)
    document.removeEventListener('visibilitychange',request);still.removeEventListener('change',request)

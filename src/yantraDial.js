@@ -1,8 +1,8 @@
 // Artwork shared by the mechanical model, the 2D preview and exported design.
 export const palettes=[
- [['Malachite','#126653'],['Indigo','#294677'],['Porcelain','#eedfc2'],['Garnet','#872d42'],['Onyx','#2b3036']],
- [['Tonal',null],['Ivory','#f0dbb4'],['Midnight','#1c2430'],['Copper','#c37850']],
- [['Champagne','#e5ad60'],['Steel','#d9dedf'],['Rose gold','#eda181']],
+ [['Malachite','#096451'],['Indigo','#294677'],['Porcelain','#eedfc2'],['Garnet','#872d42'],['Onyx','#2b3036']],
+ [['Tonal',null],['Ivory','#f6eddb'],['Midnight','#1c2430'],['Copper','#c37850']],
+ [['Champagne','#e8bc87'],['Steel','#d9dedf'],['Rose gold','#eda181']],
  [['Espresso','#482219'],['Tan','#a85b31'],['Black','#1c1e20'],['Forest','#123d34']],
  [['Triple',null],['Twin',null],['Small seconds',null]]
 ]
@@ -26,7 +26,7 @@ export function disk(ctx,r,c,stroke=0){
  if(stroke){ctx.lineWidth=stroke;ctx.strokeStyle=c;ctx.stroke()}else{ctx.fillStyle=c;ctx.fill()}
 }
 function label(c,str,y,size,fill,font='Arial',track=0){
- c.fillStyle=fill;c.font=size+'px '+font;c.textAlign='center';c.textBaseline='middle'
+ c.fillStyle=fill;c.font=(size===24?'600 ':'')+size+'px '+font;c.textAlign='center';c.textBaseline='middle'
  c.letterSpacing=track+'px';c.fillText(str,track/2,y);c.letterSpacing='0px'
 }
 function ray(c,n,r1,r2,w,fill){
@@ -34,12 +34,12 @@ function ray(c,n,r1,r2,w,fill){
 }
 function star(c,color,r){
  const g=c.createConicGradient(-.45,0,0)
- gradient(g,[.42,.81,1.34,.83,.38,.48,.86,1.25,.89,.42].map(k=>shade(color,k)))
+ gradient(g,[.68,.76,1.27,.94,.72,.82,1.12,1.17,.72,.68].map(k=>shade(color,k)))
  disk(c,r,g)
  let n=172
  for(let i=0;i<2000;i++){
   n=n*16807%2147483647
-  ray(c,i/2000,0,r,n%4*.25,(n%2)?'#fff1':'#0001')
+  ray(c,i/2000,0,r,n%4*.33,(n%2)?'#fff2':'#0002')
  }
  disk(c,r,gradient(c.createRadialGradient(0,0,0,0,0,r),['#0001','#0000','#0000','#0001','#0007']))
 }
@@ -51,15 +51,16 @@ export function artwork(canvas,options){
  c.save();c.translate(canvas.width/2,canvas.height/2);c.scale(canvas.width/1000,canvas.height/1000)
  star(c,color,501)
  // A fine engine-turned rosette cut into the centre of the dial.
- c.save();c.globalAlpha=.112;c.strokeStyle=ink;c.lineWidth=.9
+ c.save();c.globalAlpha=.16;c.strokeStyle=ink;c.lineWidth=.9
  for(let i=0;i<116;i++){
   c.rotate(TAU/116);c.beginPath();c.ellipse(0,172,51,172,.3,0,TAU);c.stroke()
  }
  c.restore()
- disk(c,485,ink,1.5);disk(c,448,ink,1.2);disk(c,348,ink,.85)
- for(let i=0;i<300;i++)ray(c,i/300,i%25===0?448:i%5===0?460:477,485,i%25===0?5:i%5===0?2.5:1,ink)
+ disk(c,467,d===2?'#d0bc94':'#04151cdc',52)
+ disk(c,485,ink,1.6);disk(c,440,ink,1.5);disk(c,336,ink,.65)
+ for(let i=0;i<300;i++)ray(c,i/300,i%25===0?443:i%5===0?457:473,485,i%25===0?6:i%5===0?3:1.25,ink)
  for(let i=0;i<12;i++){
-  c.save();c.rotate(i*TAU/12);label(c,((i*5||60)+'').padStart(2,'0'),-420,18,ink);c.restore()
+  c.save();c.rotate(i*TAU/12);label(c,((i*5||60)+'').padStart(2,'0'),-415,19,ink);c.restore()
  }
  // Paired applied indices are carried on the 3D model.
  const edge=sheen(c,metal,334)
@@ -71,7 +72,7 @@ export function artwork(canvas,options){
  if(l===1){label(c,'YANTRA',151,23,ink,'Georgia',5);label(c,'AUTOMATIC',192,14,ink,'Arial',3)}
  else if(l===2)label(c,'AUTOMATIC',-104,15,ink,'Arial',3)
  const dark=s===1||s===3||(!s&&d===2)
- const si=dark?'#231a16':'#fff2d9'
+ const si=dark?'#15120f':'#fff2d9'
  for(const [x,y,n] of layout(l)){
   c.save();c.translate(x,y)
   disk(c,138,'#05050075');disk(c,134,sheen(c,metal,134));disk(c,128,'#291e17')
@@ -83,12 +84,12 @@ export function artwork(canvas,options){
   bevel.addColorStop(0,'#1a110433');bevel.addColorStop(.73,'#10080000');bevel.addColorStop(.9,'#180f0514');bevel.addColorStop(1,'#16090094')
   disk(c,125,bevel)
   for(let i=5;i<125;i+=2.9)disk(c,i,'#0f0b0839',1)
-  disk(c,65,si,1);disk(c,119,si,1)
-  for(let j=0;j<60;j++)ray(c,j/60,j%5===0?99:108,119,j%5===0?3.8:1.4,si)
+  disk(c,63,si,1.4);disk(c,119,si,1.5)
+  for(let j=0;j<60;j++)ray(c,j/60,j%5===0?97:107,119,j%5===0?4.8:1.8,si)
   const count=n===30?3:4
   for(let j=0;j<count;j++){
    const a=j*TAU/count;c.save();c.translate(82*Math.sin(a),-82*Math.cos(a))
-   label(c,String((j||count)*n/count),0,23,si);c.restore()
+   label(c,String((j||count)*n/count),0,24,si,'Arial');c.restore()
   }
   c.restore()
  }
@@ -122,5 +123,5 @@ export function pose(p,w,h){
  blend(Math.min(w*.173,h*.205),Math.min(w*.173,h*.255),Math.min(w*.194,h*.265),Math.min(w*.19,h*.266))
  return {r,x:w*(compact?.5:blend(.645,.5,.5,.306)),
  y:h*(compact?blend(.593,.50,.5,.30):blend(.51,.515,.51,.52)),
- compact,a,b,k,rx:blend(-.904,-2.85,-.04,-.10),ry:blend(.14,.18,0,-.22),rz:blend(-.38,-.5,0,-.17)}
+ compact,a,b,k,rx:blend(-.822,-2.85,-.04,-.10),ry:blend(.14,.18,0,-.22),rz:blend(-.38,-.5,0,-.17)}
 }

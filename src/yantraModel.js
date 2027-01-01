@@ -3,7 +3,7 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {surface,artwork,layout,palettes,TAU,pose,ease,mix} from './yantraDial'
 
-import {studio,finish,crystal,mapped as dialTexture,leatherSet} from './yantraFinish'
+import {studio,finish,crystal,mapped as dialTexture,leatherSet,lineLeather} from './yantraFinish'
 
 function group(parent,x=0,y=0,z=0){
  const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g
@@ -25,6 +25,19 @@ function lathe(g,mat,coords,z=0,n=128){
   if(Math.abs(v.z)>.83){v.x+=geo.attributes.position.getX(i)*.12;v.y+=geo.attributes.position.getY(i)*.12;v.normalize();norm.setXYZ(i,v.x,v.y,v.z)}
  }
  return mesh(g,geo,mat,0,0,z)
+}
+// Duplicate profile edges at the tool breaks. A shared normal across a
+// machining step makes two distinct polished surfaces look like one radius.
+function cut(g,m,profile,n=160){
+ const pts=[]
+ for(let i=0;i<profile.length;i++){
+  const a=profile[i],b=profile[(i+1)%profile.length]
+  for(const t of [.001,.999])pts.push(new T.Vector2(mix(a[0],b[0],t),mix(a[1],b[1],t)))
+ }
+ pts.push(pts[0].clone())
+ const geo=new T.LatheGeometry(pts,n)
+ geo.rotateX(Math.PI/2)
+ return mesh(g,geo,m)
 }
 function ring(g,m,ri,ro,z,d=.03,n=112){
  const b=Math.min((ro-ri)*.25,d*.26)
@@ -51,27 +64,67 @@ function bake(g){
   geos.forEach(geo=>geo.dispose())
  })
 }
-function gear(g,r,n,mat,pin,hub,stone){
+function gear(g,r,n,mat,pin,hub,stone,index){
  const shape=new T.Shape()
- for(let i=0;i<n;i++)for(const [phase,k] of [[0,.918],[.16,1],[.5,1],[.67,.918]]){
+ // Fine teeth with shoulders and a short flat on the tip of each tooth.
+ const dedendum=1-2.7/n
+ for(let i=0;i<n;i++)for(const [phase,k] of [[0,dedendum],[.114,1-.8/n],[.23,1],[.42,1],[.54,1-.8/n],[.64,dedendum]]){
   const a=(i+phase)*TAU/n
   shape[i+phase===0?'moveTo':'lineTo'](r*k*Math.cos(a),r*k*Math.sin(a))
  }
  shape.closePath()
- const arms=r>.18?6:5
+ const arms=index===0?5:index%2?6:5
  for(let j=0;j<arms;j++){
-  const a=j*TAU/arms+.11,b=(j+1)*TAU/arms-.11,path=new T.Path()
-  path.absarc(0,0,r*.79,a,b,false);path.absarc(0,0,r*.32,b,a,true);path.closePath()
+  const a=j*TAU/arms,b=(j+1)*TAU/arms,path=new T.Path()
+  path.absarc(0,0,r*.824,a+.058,b-.058,false)
+  path.absarc(0,0,r*.25,b-.164,a+.164,true)
+  path.closePath()
   shape.holes.push(path)
  }
- mesh(g,new T.ExtrudeGeometry(shape,{depth:.041,curveSegments:4,bevelSegments:1,bevelSize:.002,bevelThickness:.002}),mat,0,0,-.02)
- ring(g,hub,r*.81,r*.865,.022,.004,48)
- cylinder(g,pin,r*.23,.112,0,0,0,28)
- for(let s of [-1,1]){
-  cylinder(g,hub,r*.19,.035,.053*s,0,0,28)
-  ring(g,hub,r*.118,r*.168,.075*s,.009,24)
-  mesh(g,new T.SphereGeometry(r*.113,18,10),stone,0,0,.076*s).scale.z=.49
-  cylinder(g,pin,r*.028,.011,.09*s,0,0,18)
+ mesh(g,new T.ExtrudeGeometry(shape,{depth:.024,curveSegments:5,bevelSegments:1,bevelSize:.0013,bevelThickness:.0013}),mat,0,0,-.012)
+ for(const s of [-1,1]){
+  ring(g,hub,r*.835,r*.882,s*.013,.003,64)
+  ring(g,hub,r*.212,r*.248,s*.014,.005,32)
+ }
+ // Each wheel runs on a steel arbor with a smaller coaxial pinion.
+ cylinder(g,pin,r*.133,.111,0,0,0,28)
+ for(let z of [-.044,.044]){
+  cylinder(g,hub,r*.165,.011,z,0,0,28)
+  cylinder(g,pin,r*.122,.014,z*1.13,0,0,28)
+  mesh(g,new T.SphereGeometry(r*.096,20,10),index%2?pin:stone,0,0,z*1.29).scale.z=.48
+  cylinder(g,hub,r*.028,.007,z*1.47,0,0,18)
+ }
+ for(let j=0;j<12;j++){
+  const t=j*TAU/12
+  block(g,hub,r*.075,r*.041,.047,r*.145*Math.cos(t),r*.145*Math.sin(t),.021).rotation.z=t
+ }
+ bake(g)
+}
+
+// Balance rim, timing weights, spring collet and the hair-fine spiral.
+function balance(g,r,brass,steel,blue,jewel,black){
+ ring(g,brass,r*.91,r,.003,.035,108)
+ ring(g,steel,r*.957,r*.974,.021,.0025,96)
+ ring(g,steel,r*.90,r*.93,-.017,.005,96)
+ for(let i=0;i<4;i++){
+  const a=i*TAU/4
+  const spoke=extrude(g,brass,[[.016,-.013],[r*.916,-.009],[r*.929,.009],[.016,.013]],.011,-.011,.001)
+  spoke.rotation.z=a
+ }
+ for(let i=0;i<12;i++){
+  const a=(i+.5)*TAU/12,x=r*.875*Math.cos(a),y=r*.875*Math.sin(a)
+  cylinder(g,brass,.014,.021,.007,x,y,16)
+  screw(g,x,y,.017,.009,steel,black,1,a-.7)
+ }
+ const spiral=new T.CatmullRomCurve3(Array.from({length:321},(_,i)=>{
+  const a=i*TAU/40,s=r*(.178+.604*i/320)
+  return new T.Vector3(s*Math.cos(a),s*Math.sin(a),.025)
+ }))
+ mesh(g,new T.TubeGeometry(spiral,320,.0028,4,false),blue)
+ cylinder(g,steel,.032,.086,0)
+ for(let sign of [-1,1]){
+  ring(g,brass,.014,.034,sign*.044,.017,32)
+  mesh(g,new T.SphereGeometry(.016,24,12),jewel,0,0,sign*.049).scale.z=.6
  }
  bake(g)
 }
@@ -83,8 +136,8 @@ function strap(g,mat,thread,edge,polished,satin,lining,isTail){
   const w=.497-.049*Math.min(v*1.75,1)
   const roll=Math.sqrt(Math.max(0,1-x*x))
   const fold=Math.sin(Math.min(1,v*19)*Math.PI)
-  const raised=.033+.059*roll+.013*fold-.023*ease(Math.abs(x),.665,.86)
-  const start=Math.sqrt(1.012**2-(x*w)**2)
+  const raised=.035+.074*roll+.015*fold-.033*ease(Math.abs(x),.62,.85)-.012*Math.exp(-(((Math.abs(x)-.871)/.045)**2))
+  const start=Math.sqrt(1.002**2-(x*w)**2)
   const y=mix(start,isTail?4.54:3.68,v)-(isTail?.295*(1-roll)*ease(v,.83,1):0)
   const z=.025-v*.105-v*v*(isTail?1.47:1.09)
   return new T.Vector3(w*x,y,z+(top===1?raised:-.054)*Math.min(1,roll*4)*Math.min(1,(1-v)*35))
@@ -99,6 +152,7 @@ function strap(g,mat,thread,edge,polished,satin,lining,isTail){
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals()
  const top=mat.clone(),bottom=lining.clone()
+ lineLeather(bottom,isTail)
  if(isTail){
   // Punch the adjustment holes through both surfaces and line their walls.
   const mask=surface(512,1792),c=mask.getContext('2d')
@@ -130,9 +184,9 @@ function strap(g,mat,thread,edge,polished,satin,lining,isTail){
  for(const side of [-1,1])for(const top of [-1,1]){
   for(let i=1;i<=(isTail?22:23);i++){
    const a=point(.875*side,(i+.05)/24,top),b=point(.875*side,(i+.93)/24,top)
-   const mid=a.clone().lerp(b,.5);mid.z+=top*.009
-   a.x+=.004*side;b.x-=.004*side
-   mesh(sewn,new T.TubeGeometry(new T.QuadraticBezierCurve3(a,mid,b),4,.006,5,false),thread)
+   const mid=a.clone().lerp(b,.5);mid.z+=top*(.012+.002*Math.sin(i*3.1))
+   a.x+=.007*side;b.x-=.005*side
+   mesh(sewn,new T.TubeGeometry(new T.QuadraticBezierCurve3(a,mid,b),5,.0068,6,false),thread)
   }
   const seam=new T.CatmullRomCurve3(Array.from({length:30},(_,i)=>point(.964*side,i/29,top)))
   mesh(sewn,new T.TubeGeometry(seam,36,.007,5,false),edge)
@@ -223,37 +277,46 @@ function oscillatingWeight(engine,satin,gold,dark,steel,jewel){
  cylinder(rotor,dark,.089,.026,-.008)
  cylinder(rotor,steel,.073,.021,-.022)
  ring(rotor,gold,.042,.054,-.034,.006,40)
- cylinder(rotor,jewel,.037,.012,-.034,0,0,32)
+ ring(rotor,dark,.019,.039,-.035,.014,40)
+ mesh(rotor,new T.SphereGeometry(.032,28,14),jewel,0,0,-.038).scale.z=.32
+ cylinder(rotor,steel,.008,.007,-.048,0,0,24)
+ for(let i=0;i<2;i++){
+  const x=(i===0?1:-1)*.512
+  screw(rotor,x,-.193,-.006,.026,steel,dark,-1,x*2)
+ }
  bake(rotor)
  stamp(rotor,.646,-.007,engraving(.646,[['V Ā Y U    •    Y A N T R A',.553,.048,Math.PI,.074]]),true)
  return rotor
 }
 export function build(canvas,context){
  const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true,preserveDrawingBuffer:true})
- renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.84
- const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,40)
- cam.position.z=12
- scene.environment=studio();scene.environmentIntensity=.66
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.88
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(16,1,.1,64)
+ cam.position.z=11
+ scene.environment=studio();scene.environmentIntensity=.82
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
- const key=new T.DirectionalLight(0xfff3e2,1.6);key.position.set(-3.5,4.3,7);scene.add(key)
+ const key=new T.DirectionalLight(0xfff4e6,2.16);key.position.set(-3.5,4.3,7);scene.add(key)
  key.castShadow=true
  const res=innerWidth<820?1024:1536
  key.shadow.mapSize.set(res,res)
  Object.assign(key.shadow.camera,{left:-2,right:2,bottom:-2,top:2,near:.5,far:17})
  key.shadow.camera.updateProjectionMatrix()
- key.shadow.bias=-.00012;key.shadow.normalBias=.002;key.shadow.radius=2.7
- const rim=new T.DirectionalLight(0xd8ecff,1.28);rim.position.set(3,-2,-2);scene.add(rim)
- scene.add(new T.AmbientLight(0xfffaff,.21))
- const metal=(color,roughness=.2,metalness=.96)=>finish(new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide}),roughness>.245?'brushed':'turned')
- const polished=metal('#ebbd79',.095),satin=metal('#f3c78a',.256),silver=metal('#dedde0',.27)
+ key.shadow.bias=-.00012;key.shadow.normalBias=.002;key.shadow.radius=4.2
+ const rim=new T.DirectionalLight(0xd8ecff,1.58);rim.position.set(3,-2,-2);scene.add(rim)
+ scene.add(new T.AmbientLight(0xfffaff,.055))
+ const metal=(color,roughness=.2,metalness=.997)=>finish(new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide}),roughness>.245?'brushed':'turned')
+ const polished=metal('#ebbd79',.066),satin=metal('#f3c78a',.255),silver=metal('#dedde0',.27)
  const gold=metal('#ecaf50',.255),dark=metal('#212128',.34),ink=metal('#0b1519',.26),ruby=new T.MeshStandardMaterial({color:'#a00025',roughness:.105,metalness:.42,emissive:'#430416'}),blued=metal('#17426b',.2,.65)
- const lume=metal('#ffefd1',.32,.2),accent=metal('#e18139',.22,.52)
+ const lume=metal('#ffefd1',.32,.2),accent=metal('#e08b37',.19,.69)
  const root=group(scene),caseBand=group(root),face=group(root),back=group(root),engine=group(root)
  const hardware=group(caseBand)
  lathe(hardware,satin,[[.855,-.165],[.965,-.165],[1,-.123],[1.008,-.09],[1.008,.07],[.979,.106],[.855,.106]])
  ring(hardware,polished,.927,1.012,-.103,.032)
  ring(hardware,dark,.86,1.009,.057,.018)
- ring(hardware,polished,.87,.994,.096,.067)
+ cut(hardware,polished,[[.869,.066],[.981,.066],[1.002,.078],[1.002,.092],[.993,.101],[.984,.104],[.949,.131],[.87,.131]])
+ ring(hardware,dark,.947,.985,.105,.006)
+ ring(hardware,polished,.975,1.008,-.062,.012)
+ ring(hardware,satin,.953,.986,.113,.009)
  ring(hardware,ink,.836,.871,.112,.046)
  // Curved lugs and end links
  for(let i of [-1,1])for(let j of [-1,1]){
@@ -267,24 +330,33 @@ export function build(canvas,context){
  }
  for(const s of [-1,1]){
   const button=group(caseBand,.936,s*.346,0);button.rotation.y=Math.PI/2;button.rotation.x=-s*.33
-  cylinder(button,satin,.079,.11,.053);cylinder(button,polished,.092,.052,.127);ring(button,ink,.064,.069,.156,.005);bake(button)
+  cylinder(button,satin,.072,.12,.051)
+  ring(button,polished,.067,.086,.055,.051)
+  ring(button,dark,.065,.078,.089,.016)
+  cylinder(button,polished,.092,.047,.125)
+  ring(button,polished,.051,.092,.148,.017)
+  cylinder(button,satin,.063,.007,.154)
+  ring(button,ink,.061,.065,.156,.004)
+  bake(button)
  }
  const crown=group(caseBand,.989,0,0);crown.rotation.y=Math.PI/2
  cylinder(crown,dark,.104,.093,.018)
+ ring(crown,polished,.087,.123,.027,.032)
  cylinder(crown,polished,.141,.156,.123)
  cylinder(crown,satin,.13,.008,.204)
  ring(crown,polished,.077,.102,.21,.012)
  cylinder(crown,ink,.069,.011,.213)
- for(let j=0;j<40;j++){
-  const a=j*TAU/40
-  block(crown,satin,.018,.014,.131,.145*Math.cos(a),.145*Math.sin(a),.123).rotation.z=a
+ for(let j=0;j<52;j++){
+  const a=j*TAU/52
+  const flute=cylinder(crown,satin,.0076,.119,.123,.143*Math.cos(a),.143*Math.sin(a),8)
+  flute.rotation.z=a
  }
  for(const q of [-1,1])extrude(crown,polished,[[0,-.038],[q*.048,.032],[q*.024,.022]],.004,.22,.001)
  ring(crown,satin,.118,.15,.182,.021,64)
  ring(crown,satin,.117,.15,.063,.022,64)
  bake(crown);bake(hardware)
- const band=leatherSet(),thread=new T.MeshStandardMaterial({color:'#bf9567',roughness:.67}),edge=metal('#1b0e09',.47,.1)
- const lining=new T.MeshStandardMaterial({color:'#996446',roughness:.68,bumpMap:band.bumpMap,bumpScale:.002,side:T.DoubleSide})
+ const band=leatherSet(),thread=new T.MeshStandardMaterial({color:'#a27d58',roughness:.67}),edge=metal('#1b0e09',.47,.1)
+ const lining=new T.MeshStandardMaterial({color:'#925d3e',roughness:.68,bumpMap:band.bumpMap,bumpScale:.002,side:T.DoubleSide})
  const straps=[-1,1].map(i=>{
   const g=group(root,0,0,-.078);if(i<0)g.rotation.z=Math.PI
   strap(g,band,thread,edge,polished,satin,lining,i<0)
@@ -311,7 +383,7 @@ export function build(canvas,context){
  // Circular machining and engraved sockets on the bridge plate
  const stripe=surface(768),sctx=stripe.getContext('2d')
  sctx.translate(384,384)
- sctx.fillStyle='#333234';sctx.fillRect(-384,-384,768,768)
+ sctx.fillStyle='#65636a';sctx.fillRect(-384,-384,768,768)
  for(let i=0;i<32;i++){
   sctx.save();sctx.rotate(i*TAU/32);sctx.translate(0,-230)
   for(let r=12;r<=147;r+=3){
@@ -327,9 +399,27 @@ export function build(canvas,context){
  cylinder(plate,dark,.837,.046,.047)
  ring(plate,silver,.774,.84,.067,.044)
  ring(plate,gold,.672,.699,.074,.022)
- for(let i=0;i<38;i++){
-  const a=i*TAU/38
-  cylinder(plate,i%3?silver:gold,.039,.018,.075,.736*Math.sin(a),.736*Math.cos(a),20)
+ // Shoulders, countersinks and blued fasteners along the movement spacer.
+ ring(plate,silver,.706,.764,.075,.011)
+ for(let i=0;i<16;i++){
+  const a=i*TAU/16,x=.737*Math.sin(a),y=.737*Math.cos(a)
+  if(i%2)screw(plate,x,y,.082,.022,blued,ink,1,a+.41)
+  else ring(plate,dark,.012,.022,.082,.007,28).position.set(x,y,.082)
+ }
+ for(let i=0;i<3;i++){
+  const a=i*TAU/3
+  const bridge=extrude(plate,silver,[[.04,.12],[.13,.06],[.50,.171],[.58,.155],[.627,.202],[.531,.317],[.382,.287],[.32,.213],[.17,.172]],.012,.077,.004)
+  bridge.rotation.z=a
+  for(const [u,v,r] of [[.527,.236,.033],[.391,.216,.022],[.121,.121,.024]]){
+   const x=u*Math.cos(a)-v*Math.sin(a),y=u*Math.sin(a)+v*Math.cos(a)
+   screw(plate,x,y,.092,r,blued,ink,1,a+v*4)
+  }
+ }
+ for(let i=0;i<9;i++){
+  const a=i*TAU/9
+  const px=.548*Math.sin(a),py=.548*Math.cos(a)
+  ring(plate,silver,.082,.096,-.001,.01,48).position.set(px,py,-.001)
+  ring(plate,dark,.073,.08,-.002,.009,48).position.set(px,py,-.002)
  }
  for(const sign of [-1,1]){
   extrude(plate,silver,[[.57,.52],[.08,.71],[-.51,.55],[-.38,.405],[.04,.533],[.51,.381]].map(([x,y])=>[x,y*sign]),.048,-.133)
@@ -349,17 +439,34 @@ export function build(canvas,context){
   cylinder(plate,satin,.04,.021,.083,x,y,20)
   cylinder(plate,i%2?blued:ruby,.023,.026,.089,x,y,20)
  }
+ // Jewel seats carried by the train bridges above the wheels.
+ const links=[
+  [[-.43,-.51],[-.395,-.376],[-.22,-.37],[-.14,-.33],[.019,-.394],[.20,-.249],[.271,-.25],[.416,-.469],[.378,-.535],[.204,-.36],[.006,-.48],[-.146,-.433],[-.35,-.469]],
+  [[.586,.3],[.452,.149],[.346,.146],[.331,.07],[.412,.04],[.431,-.165],[.395,-.312],[.473,-.407],[.537,-.214],[.493,.039],[.639,.18]],
+  [[-.429,.489],[-.381,.303],[-.316,.26],[-.239,.322],[-.096,.304],[-.017,.319],[.163,.431],[.36,.418],[.424,.506],[.165,.521],[-.048,.397],[-.299,.406],[-.352,.534]]
+ ]
+ for(const pts of links)extrude(plate,silver,pts,.015,-.119,.006)
+ for(const [x,y] of [[.24,-.3],[-.138,-.385],[.382,.11],[.48,-.188],[-.043,.36],[-.33,.319],[.174,.482]]){
+  cylinder(plate,gold,.042,.021,-.119,x,y,36)
+  ring(plate,polished,.022,.039,-.131,.006,32).position.set(x,y,-.131)
+  cylinder(plate,dark,.022,.011,-.129,x,y,28)
+  mesh(plate,new T.SphereGeometry(.017,16,8),ruby,x,y,-.133).scale.z=.51
+  cylinder(plate,silver,.005,.009,-.141,x,y,16)
+ }
  bake(plate)
  const wheels=[
-  [0,0,.244,36,-.045],[-.439,.012,.214,32,-.035],[.382,.11,.169,26,-.033],
+  [0,0,.244,36,-.045],[-.455,.012,.201,32,-.035],[.382,.11,.169,26,-.033],
   [.24,-.30,.157,24,-.025],[-.138,-.385,.183,28,-.025],[-.043,.36,.139,21,-.037],
   [-.33,.319,.12,18,-.02],[.174,.482,.12,19,-.018],[.48,-.188,.143,21,-.029]
  ].map(([x,y,r,n,z],i)=>{
   const g=group(engine,x,y,z)
-  gear(g,r,n,i%3===1?silver:gold,dark,polished,ruby)
-  return {g,x,y,z,n}
+  const teeth=Math.round(n*1.59)
+  if(i===1)balance(g,r,gold,silver,blued,ruby,dark)
+  else gear(g,r,teeth,i%3===1?silver:gold,dark,i%3?polished:silver,ruby,i)
+  return {g,x,y,z,n:teeth}
  })
- const cv=surface(2048),tex=dialTexture(cv),surfaceMat=finish(new T.MeshStandardMaterial({map:tex,metalness:.25,roughness:.57,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.11}),'enamel')
+ const cv=surface(2048),tex=dialTexture(cv),surfaceMat=finish(new T.MeshStandardMaterial({map:tex,metalness:.29,roughness:.48,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.14}),'enamel')
+ const register=finish(new T.MeshStandardMaterial({map:tex,metalness:.34,roughness:.45,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.16}),'register')
  cylinder(face,dark,.834,.03,.098)
  // Apertures, lowered registers and chapter scales share the same dial print.
  function dialPlate(layoutId){
@@ -375,25 +482,26 @@ export function build(canvas,context){
   return geometry
  }
  const dial=mesh(root,dialPlate(0),surfaceMat)
- ring(face,polished,.837,.931,.136,.067)
+ cut(face,polished,[[.836,.10],[.917,.10],[.95,.128],[.951,.151],[.927,.18],[.87,.18],[.837,.155]])
+ ring(face,dark,.943,.949,.15,.004)
  ring(face,satin,.878,.947,.111,.051)
  ring(face,polished,.822,.85,.158,.027)
  ring(face,ink,.853,.858,.168,.005)
- lathe(face,satin,[[.838,.125],[.867,.128],[.855,.206],[.827,.215],[.811,.164],[.81,.14]])
+ lathe(face,satin,[[.838,.125],[.867,.128],[.855,.206],[.827,.215],[.808,.174],[.804,.14]])
  ring(face,polished,.824,.862,.214,.012)
  ring(face,dark,.858,.87,.199,.017)
- ring(face,polished,.87,.943,.164,.018)
- for(let n=0;n<60;n++){
-  const a=TAU*n/60
-  block(face,ink,n%5?.005:.011,n%5?.014:.026,.003,-Math.sin(a)*.843,Math.cos(a)*.843,.221).rotation.z=a
- }
+ cut(face,polished,[[.855,.159],[.938,.159],[.938,.17],[.917,.19],[.89,.203],[.867,.206],[.86,.199]])
+ ring(face,satin,.873,.893,.204,.005)
+ ring(face,ink,.89,.893,.206,.003)
+ // Raised two-piece marque with a burnished facet along each edge.
+ for(const sign of [-1,1])extrude(face,polished,[[0,.442],[sign*.059,.507],[sign*.027,.498]],.006,.131,.0018)
  for(let i=0;i<12;i++){
   const a=-i*TAU/12
   for(let dx of i===0?[-.034,.034]:[0]){
    const x=-Math.sin(a)*.622+dx,y=Math.cos(a)*.622
-   const b=extrude(face,polished,[[-.014,-.045],[.014,-.045],[.023,.045],[-.023,.045]],.015,.139,.004)
+   const b=extrude(face,polished,[[-.014,-.052],[.014,-.052],[.023,.047],[-.023,.047]],.015,.139,.004)
    b.position.x=x;b.position.y=y;b.rotation.z=a
-   block(face,lume,.012,.062,.006,x,y,.157).rotation.z=a
+   block(face,lume,.013,.075,.006,x,y,.157).rotation.z=a
   }
  }
  bake(face)
@@ -407,7 +515,7 @@ export function build(canvas,context){
    const cx=x*.001672,cy=-y*.001672,a=[2.42,.58,-2.21][i]
    const inset=new T.CircleGeometry(.217,80),uv=inset.attributes.uv,pos=inset.attributes.position
    for(let j=0;j<uv.count;j++)uv.setXY(j,(cx+pos.getX(j))/1.672+.5,(cy+pos.getY(j))/1.672+.5)
-   mesh(subs,inset,surfaceMat,cx,cy,.115)
+   mesh(subs,inset,register,cx,cy,.115)
    lathe(subs,polished,[[.206,.114],[.219,.114],[.224,.129],[.218,.136],[.211,.134]],0,80).position.set(cx,cy,0)
    ring(subs,dark,.205,.208,.119,.008,80).position.set(cx,cy,.119)
    const g=group(subs,cx,cy,0)
@@ -429,7 +537,7 @@ export function build(canvas,context){
   const facets=geo.toNonIndexed();facets.computeVertexNormals()
   mesh(pivot,facets,polished);geo.dispose()
   extrude(pivot,polished,points.slice(0,7),.008,-.009,.001)
-  extrude(pivot,lume,[[-w*.32,.119],[w*.32,.119],[w*.246,len*.66],[0,len*.80],[-w*.246,len*.66]],.002,.017,.001)
+  extrude(pivot,lume,[[-w*.275,.119],[w*.275,.119],[w*.19,len*.66],[0,len*.80],[-w*.19,len*.66]],.002,.017,.001)
   cylinder(pivot,polished,.064,.015,.005)
   return pivot
  }
@@ -453,8 +561,8 @@ export function build(canvas,context){
   const prevKey=prev
   prev=key
   const m=palettes[2][opts[2]][1]
-  polished.color.set(m);satin.color.set(m)
-  if(prevKey[3]!==key[3])for(const strap of straps)strap.userData.leather.color.set(palettes[3][opts[3]][1]).multiplyScalar(1.74)
+  polished.color.set(m);satin.color.set(m).multiplyScalar(.85)
+  if(prevKey[3]!==key[3])for(const strap of straps)strap.userData.leather.color.set(palettes[3][opts[3]][1]).multiplyScalar(1.57)
   if(prevKey[4]!==key[4])addSubs(opts[4])
   if(prevKey.slice(0,3)!==key.slice(0,3)||prevKey[4]!==key[4]){artwork(cv,opts);tex.needsUpdate=true}
  }
@@ -470,24 +578,27 @@ export function build(canvas,context){
   const extent=complete?Math.min(r*.4,h*(compact?.038:.077)):r*zoom
   const scale=photo?(complete?121:432):mix(r,extent,k)
   const dx=photo?w/2:x,dy=photo?h/2:y-(complete?h*(compact?.022:.045)*k:0)
-  cam.left=-dx/scale;cam.right=(w-dx)/scale;cam.top=dy/scale;cam.bottom=(dy-h)/scale;cam.updateProjectionMatrix()
+  // Shift the film window rather than moving the object sideways in the lens.
+  cam.position.z=11+2.5*(1-a)
+  cam.fov=2*Math.atan(h/(2*scale*cam.position.z))*180/Math.PI
+  cam.setViewOffset(w,h,w*.5-dx,h*.5-dy,w,h)
   root.rotation.set(rx+tilt*k,ry+turn*k,rz,'ZXY')
   const join=ease(p,.19,.348),fold=ease(p,.105,.37)
-  caseBand.position.z=.48*(1-join)
+  caseBand.position.z=.36*(1-join)
   caseBand.rotation.z=.26*(1-join)
-  face.position.z=1.44*(1-ease(p,.194,.545))
+  face.position.z=1.305*(1-ease(p,.194,.545))
   face.rotation.z=-.34*(1-b)
   back.position.z=-1.32*(1-ease(p,.14,.36))
   engine.position.z=-.57*(1-fold)
   for(let i=0;i<wheels.length;i++){
    const {g,x,y,z,n}=wheels[i],f=1-ease(p,.014+.012*i,.252+.012*i)
    const angle=i*2.4
-   g.position.set(x*(1+1.88*f)+.14*f*Math.cos(angle),y*(1+1.68*f)+.12*f*Math.sin(angle),z+f*(i===0?.699:i%3*.262+.25))
-   const size=1+.38*f;g.scale.setScalar(size)
-   g.rotation.z=(i%2?-1:1)*(p*15+tick*.023)*36/n
-   g.rotation.x=f*.28*Math.cos(i)
+   g.position.set(x*(1+1.88*f)+.14*f*Math.cos(angle),y*(1+1.68*f)+.12*f*Math.sin(angle)+(i===1?.135*f:0),z+f*(i===0?.699:i%3*.262+.25))
+   const size=1+(i===1?.64:.38)*f;g.scale.setScalar(size)
+   g.rotation.z=i===1?Math.sin(p*43+tick*6)*1.32:(i%2?-1:1)*(p*15+tick*.023)*58/n
+   g.rotation.x=f*(i===1?.36:.28*Math.cos(i))
   }
-  const handGap=.155*(1-ease(p,.305,.594))
+  const handGap=.005*(1-ease(p,.305,.594))
   dial.position.z=face.position.z+.129;dial.rotation.z=face.rotation.z
   for(const point of pointers){
    const {a,n}=point.userData
@@ -498,14 +609,14 @@ export function build(canvas,context){
   subs.position.z=face.position.z;subs.rotation.z=face.rotation.z
   hands.position.z=face.position.z+handGap;hands.rotation.z=face.rotation.z
   seconds.position.z=hands.position.z+handGap*.52
-  seconds.rotation.z=-TAU*(34+tick)/60+face.rotation.z
-  cover.position.z=.278+seconds.position.z
+  seconds.rotation.z=-TAU*(36.2+tick)/60+face.rotation.z
+  cover.position.z=.271+seconds.position.z
   glassEdge.position.z=cover.position.z
-  cover.visible=glassEdge.visible=b>.70
-  glassEdge.scale.z=ease(b,.7,1)
+  cover.visible=glassEdge.visible=true
+  glassEdge.scale.z=.84
   straps.forEach((g,i)=>{
-   const v=1-ease(p,.48+i*.02,.67+i*.014)
-   g.visible=v<1;g.position.y=(i?1:-1)*v*6.5
+   const v=1-ease(p,.558+i*.011,.673+i*.013)
+   g.visible=v<1;g.position.y=(i?1:-1)*v*4.95
   })
   rotor.rotation.z=.57*Math.sin(p*10.2)+turn*k*.79+.23*Math.sin(tilt*k*3)
   renderer.render(scene,cam)

@@ -5,8 +5,9 @@ import { QuoteCalculator, QuoteEstimatePayload } from './components/QuoteCalcula
 import { IndustryId, PackageId } from './config/demoOptions';
 
 const Demo = lazy(()=>import('./Demo'));
+const Ruh = lazy(()=>import('./Ruh'));
 const Yantra = lazy(()=>import('./Yantra'));
-type DemoSlug = 'vayu' | 'copper-table' | 'brew-bloom' | 'iron-district' | 'aura' | 'earth-theory';
+type DemoSlug = 'ruh' | 'vayu' | 'copper-table' | 'brew-bloom' | 'iron-district' | 'aura' | 'earth-theory';
 
 const DEMO_META: Record<DemoSlug, { title: string; industry: IndustryId }> = {
   'copper-table': {
@@ -25,6 +26,7 @@ const DEMO_META: Record<DemoSlug, { title: string; industry: IndustryId }> = {
     title: 'AURA — Concept Demo | Rayzr Digital',
     industry: 'salons',
   },
+  ruh: {title: 'Raat by Rūh — Eau de Parfum | Rayzr Digital', industry: 'products'},
   vayu: {title: 'Vāyu — Yantra No. 01 | Rayzr Digital', industry: 'products'},
   'earth-theory': {
     title: 'LOAMY | Garden workwear',
@@ -35,7 +37,7 @@ const DEMO_META: Record<DemoSlug, { title: string; industry: IndustryId }> = {
 const AGENCY_TITLE = 'Rayzr Digital – Design Beyond Ordinary';
 
 function parseDemoRoute(hash: string): DemoSlug | null {
-  const match = hash.split("?")[0].replace("ember-and-oak","copper-table").replace("the-daily-grind","brew-bloom").replace("maison-luxe","aura").match(/^#\/demo\/(copper-table|brew-bloom|iron-district|aura|earth-theory|vayu)$/);
+  const match = hash.split("?")[0].replace("ember-and-oak","copper-table").replace("the-daily-grind","brew-bloom").replace("maison-luxe","aura").match(/^#\/demo\/(copper-table|brew-bloom|iron-district|aura|earth-theory|vayu|ruh)$/);
   return match ? (match[1] as DemoSlug) : null;
 }
 
@@ -128,6 +130,12 @@ export default function App() {
   if (activeDemo === 'iron-district') {
     return <iframe id="copperline" title="Iron District" src="/copperline/"
       style={{position:'fixed', inset:0, width:'100%', height:'100%', border:0, background:'#150b04'}} />;
+  }
+
+  if (activeDemo === 'ruh') {
+    return <Suspense fallback={<div style={{height:'100svh',background:'#e7deef'}}/>}>
+      <Ruh back={handleBackToAgency} quote={()=>handleGetSimilarFromDemo('products')}/>
+    </Suspense>;
   }
 
   if (activeDemo === 'vayu') {

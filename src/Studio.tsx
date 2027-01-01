@@ -8,14 +8,15 @@ function PhoneStageScreen({projectIndex:i,stepIndex:k,alt}:{projectIndex:number;
 import './studio.css'
 import './journey.css'
 
-const names = ['Restaurant','Café','Gym','Salon','E-commerce','Watches']
+const names = ['Restaurant','Café','Gym','Salon','E-commerce','Watches','Fragrance']
 const stories = [
   'Let diners see the room, browse the seasonal menu and request a table while they’re deciding where to eat.',
   'A QR menu gives guests prices, sizes and seasonal specials without a wait at the counter.',
   'Take visitors through the strength floor, compare memberships and preview a free trial.',
   'Put treatment times, prices and stylist profiles together so guests can plan a visit before requesting an appointment.',
   'Let shoppers browse a hanging rail, turn garments over and add a complete look to their tote.',
-  'Assemble a mechanical watch, turn it over and customise the case, strap and dials in 3D.'
+  'Assemble a mechanical watch, turn it over and customise the case, strap and dials in 3D.',
+  'Turn a cut-glass perfume bottle, discover the notes and try a spray of jasmine under a rising moon.'
 ]
 const stepStories = [
   [
@@ -47,12 +48,17 @@ const stepStories = [
     'Begin with the separate layers of a Bengaluru watch concept.',
     'See the wheels mesh and the case close as you scroll.',
     'Choose the colours, turn the watch over and save your design.'
+  ],
+  [
+    'Turn the bottle and see light pass through violet glass.',
+    'Discover jasmine, bergamot and the warmth of sandalwood.',
+    'Switch from morning light to a moonlit garden.'
   ]
 ]
-const directions = ['Saffron, hammered copper and ivory type','Linen, caramel crema and clear glass','Copper lighting and a cinematic gym tour','Walnut, brass and warm salon portraits','Cotton twill, soft linen and indigo denim','Malachite, polished brass and a sunburst dial']
+const directions = ['Saffron, hammered copper and ivory type','Linen, caramel crema and clear glass','Copper lighting and a cinematic gym tour','Walnut, brass and warm salon portraits','Cotton twill, soft linen and indigo denim','Malachite, polished brass and a sunburst dial','White jasmine, violet glass and fluted gold']
 const slugs:Slug[]=['copper-table','brew-bloom','iron-district','aura','earth-theory']
-const industries:IndustryId[]=['restaurants','cafes','gyms','salons','products','products']
-const projects=[...slugs.map(id=>({id,title:brands[id][0]})),{id:'vayu',title:'Vāyu'}]
+const industries:IndustryId[]=['restaurants','cafes','gyms','salons','products','products','products']
+const projects=[...slugs.map(id=>({id,title:brands[id][0]})),{id:'vayu',title:'Vāyu'},{id:'ruh',title:'Rūh'}]
 const link = (i:number)=>'#/demo/'+projects[i].id
 function Logo(){
   return <a className="logo" href="#top"><img src="/mark.svg" width="38" height="32" alt=""/>Rayzr<span>Digital</span></a>
@@ -89,14 +95,15 @@ function Devices({i,hero=false}:{i:number;hero?:boolean}){
     <div className="hand"><Shot i={i} phone urgent={hero}/></div>
   </div>
 }
-const colors=['#b6a3d3','#b9d6aa','#ff956c','#f5b7ca','#8ccfc3','#e4c48f']
+const colors=['#b6a3d3','#b9d6aa','#ff956c','#f5b7ca','#8ccfc3','#e4c48f','#d8c4ea']
 const benefits=[
   ['Set the scene','Show the menu','Fill a table'],
   ['Welcome guests','Explore roasts','Plan a visit'],
   ['Show the floor','Compare plans','Try a session'],
   ['Meet the studio','Find a stylist','Book a visit'],
   ['Browse the rail','Choose a piece','Shop the looks'],
-  ['Exploded view','See the movement','Make it yours']
+  ['Exploded view','See the movement','Make it yours'],
+  ['Turn the bottle','Find the notes','See it at night']
 ]
 function Screen({i,step=0}:{i:number;step?:number}){
   return <span className="shell"><PhoneStageScreen projectIndex={i} stepIndex={step} alt={projects[i].title+' on mobile'}/></span>
@@ -226,7 +233,7 @@ export function Hero(){
     </section>
     <div className="fly" aria-hidden="true"><Screen i={i} step={frontStep}/><span className="reverse"><PhoneStageScreen projectIndex={i} stepIndex={1} alt={p.title+' on mobile'}/></span></div>
     <section className="shelf" id="range">
-      <h2>Pick a project.</h2><p>We design and develop premium websites for restaurants, cafés, gyms, salons and online stores. Explore all six website concepts.</p>
+      <h2>Pick a project.</h2><p>We design and develop premium websites for restaurants, cafés, gyms, salons and online stores. Explore all {projects.length} website concepts.</p>
       <div className="lineup">{projects.map((item,j)=><a key={item.id} href={link(j)} style={{background:colors[j]}}>
         <small>0{j+1} / {names[j]}</small><span className={i===j?'landing':''}><Screen i={j}/></span><strong>{item.title} ↗</strong>
       </a>)}</div>
@@ -235,6 +242,7 @@ export function Hero(){
 }
 function Sample({i}:{i:number}){
   const [tab,set]=useState(0)
+  if(projects[i].id==='ruh')return <details className="sample"><summary>Explore fragrance features</summary><p>Rotate the bottle in 3D, explore the scent, release a cloud of perfume and preview a shopping bag.</p></details>
   if(projects[i].id==='vayu')return <details className="sample"><summary>Explore watch features</summary><p>Reversible assembly, an exhibition caseback and a customiser with 720 combinations. Save a design as an image or link.</p></details>
   const items=catalog[slugs[i]]
   return <details className="sample"><summary>Explore {names[i].toLowerCase()} features</summary>

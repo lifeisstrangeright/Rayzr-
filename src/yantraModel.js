@@ -1,3 +1,4 @@
+import {macroLens} from './yantraOptics'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -63,6 +64,52 @@ function bake(g){
   const merged=mergeGeometries(geos);mesh(g,merged,mat)
   geos.forEach(geo=>geo.dispose())
  })
+}
+// Curved lugs with a satin face, chamfered shoulder and a recessed spring bar.
+// Sweep a changing cross-section along the strap rather than extruding a slab.
+function caseLug(parent,sx,sy,polish,satin){
+ const rows=[]
+ for(let j=0;j<=28;j++){
+  const t=j/28,y=.486+.718*t
+  const tip=ease(t,.92,1)
+  const outer=.896-.269*t+.019*Math.sin(t*3.9)-tip*.014
+  const inner=Math.max(.497+.006*t+.009*tip,Math.sqrt(Math.max(0,.924*.924-y*y)))
+  const width=outer-inner
+  const z=.079-.025*t-.166*t*t-.013*tip
+  const base=z-(.214-.097*t*t)
+  const bevel=Math.min(width*.27,.033+.013*Math.sin(t*Math.PI))
+  const xz=[
+   [inner,base+.01],[inner+.01,base],[outer-.019,base],[outer,base+.018],
+   [outer,z-.041],[outer-.008,z-.025],[outer-bevel,z-.004],
+   [inner+width*.50,z+.003],[inner+.009,z],[inner,z-.012]
+  ]
+  rows.push(xz.map(([x,h])=>[sx*x,sy*y,h]))
+ }
+ const strips=rows[0].length
+ function ribbon(a,b,mat,cap=false){
+  const pts=[],tri=[]
+  if(cap){
+   pts.push(...rows[rows.length-1].flat())
+   for(let i=1;i<strips-1;i++)tri.push(0,i,i+1)
+  }else{
+   const cols=b-a+1
+   for(let j=0;j<rows.length;j++)for(let i=a;i<=b;i++){
+    pts.push(...rows[j][i%strips])
+    if(j>0&&i>a){
+     const p=j*cols+i-a
+     tri.push(p-cols-1,p-cols,p,p-cols-1,p,p-1)
+    }
+   }
+  }
+  if(sx*sy>0)tri.reverse()
+  const geometry=new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+  geometry.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(pts.length/3*2),2))
+  geometry.setIndex(tri);geometry.computeVertexNormals()
+  mesh(parent,geometry,mat)
+ }
+ ribbon(0,3,polish);ribbon(3,4,satin);ribbon(4,6,polish)
+ ribbon(6,8,satin);ribbon(8,10,polish);ribbon(0,0,satin,true)
 }
 function gear(g,r,n,mat,pin,hub,stone,index){
  const shape=new T.Shape()
@@ -291,6 +338,7 @@ function oscillatingWeight(engine,satin,gold,dark,steel,jewel){
 export function build(canvas,context){
  const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true,preserveDrawingBuffer:true})
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.88
+ let lens=macroLens(renderer)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(16,1,.1,64)
  cam.position.z=11
  scene.environment=studio();scene.environmentIntensity=.82
@@ -306,6 +354,8 @@ export function build(canvas,context){
  scene.add(new T.AmbientLight(0xfffaff,.055))
  const metal=(color,roughness=.2,metalness=.997)=>finish(new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide}),roughness>.245?'brushed':'turned')
  const polished=metal('#ebbd79',.066),satin=metal('#f3c78a',.255),silver=metal('#dedde0',.27)
+ const striped=finish(new T.MeshStandardMaterial({color:'#e1e0dd',metalness:.963,roughness:.308,side:T.DoubleSide}),'geneva')
+ const rotorMetal=finish(new T.MeshStandardMaterial({metalness:.981,roughness:.26,side:T.DoubleSide}),'geneva')
  const gold=metal('#ecaf50',.255),dark=metal('#212128',.34),ink=metal('#0b1519',.26),ruby=new T.MeshStandardMaterial({color:'#a00025',roughness:.105,metalness:.42,emissive:'#430416'}),blued=metal('#17426b',.2,.65)
  const lume=metal('#ffefd1',.32,.2),accent=metal('#e08b37',.19,.69)
  const root=group(scene),caseBand=group(root),face=group(root),back=group(root),engine=group(root)
@@ -317,15 +367,34 @@ export function build(canvas,context){
  ring(hardware,dark,.947,.985,.105,.006)
  ring(hardware,polished,.975,1.008,-.062,.012)
  ring(hardware,satin,.953,.986,.113,.009)
+ // A turned border and fine reeding under the bezel.
+ const flutePositions=[],indices=[]
+ for(let j=0;j<220;j++){
+  for(const [fraction,d] of [[0,1.001],[.22,1.008],[.57,1.008],[.85,1.001]]){
+   const a=TAU*(j+fraction)/220
+   flutePositions.push(Math.cos(a)*d,Math.sin(a)*d,.073,Math.cos(a)*d,Math.sin(a)*d,.099)
+   const k=flutePositions.length/3-2,v=(k+2)%1760
+   indices.push(k,v,k+1,k+1,v,v+1)
+  }
+ }
+ const knurl=new T.BufferGeometry()
+ knurl.setAttribute('position',new T.Float32BufferAttribute(flutePositions,3))
+ knurl.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(3520),2))
+ knurl.setIndex(indices)
+ const ridges=knurl.toNonIndexed()
+ ridges.computeVertexNormals();knurl.dispose()
+ mesh(hardware,ridges,polished)
  ring(hardware,ink,.836,.871,.112,.046)
  // Curved lugs and end links
  for(let i of [-1,1])for(let j of [-1,1]){
-  const lug=extrude(hardware,satin,[[.475,.795],[.869,.467],[.777,.68],[.709,.89],[.653,1.072],[.594,1.186],[.516,1.182],[.51,.944]].map(([x,y])=>[i*x,j*y]),.157,-.113,.017)
-  lug.rotation.x=-j*.189;lug.position.z+=.143
-  const lip=extrude(hardware,polished,[[.862,.501],[.781,.688],[.707,.914],[.642,1.078],[.59,1.177],[.564,1.178],[.617,1.047],[.725,.721]].map(([x,y])=>[x*i,y*j]),.012,.19,.004)
-  lip.rotation.x=-j*.189
-  screw(hardware,.563*i,1.115*j,-.174,.026,silver,dark,-1,1.4*j)
-  const bar=cylinder(hardware,silver,.045,.13,-.077,.57*i,j*1.119,24)
+  caseLug(hardware,i,j,polished,satin)
+  const mount=group(hardware,i*.658,j*1.096,-.123)
+  mount.rotation.y=i*Math.PI/2;mount.rotation.z=j*.06;mount.rotation.x=-j*.42
+  ring(mount,ink,.022,.031,.004,.006,40)
+  cylinder(mount,polished,.021,.01,.001,0,0,32)
+  cylinder(mount,dark,.012,.006,.005,0,0,32)
+  bake(mount)
+  const bar=cylinder(hardware,silver,.032,.101,-.111,.54*i,j*1.102,24)
   bar.geometry.rotateY(Math.PI/2)
  }
  for(const s of [-1,1]){
@@ -377,8 +446,8 @@ export function build(canvas,context){
  const legends=Array.from({length:6},(_,i)=>[['V Ā Y U','CAL. 01','BENGALURU','AUTOMATIC','YANTRA','40 MM'][i],.822,.044,i*TAU/6,.064])
  stamp(back,.89,-.201,engraving(.89,legends),true)
  stamp(back,.89,-.121,engraving(.89,legends))
- const rearGlass=crystal(.714,.67);back.add(rearGlass);rearGlass.position.z=-.236
- const rotor=oscillatingWeight(engine,satin,polished,dark,silver,ruby)
+ const rearGlass=crystal(.714,.67);back.add(rearGlass);rearGlass.position.z=-.278;rearGlass.rotation.y=Math.PI
+ const rotor=oscillatingWeight(engine,rotorMetal,polished,dark,silver,ruby)
  const plate=group(engine)
  // Circular machining and engraved sockets on the bridge plate
  const stripe=surface(768),sctx=stripe.getContext('2d')
@@ -408,7 +477,7 @@ export function build(canvas,context){
  }
  for(let i=0;i<3;i++){
   const a=i*TAU/3
-  const bridge=extrude(plate,silver,[[.04,.12],[.13,.06],[.50,.171],[.58,.155],[.627,.202],[.531,.317],[.382,.287],[.32,.213],[.17,.172]],.012,.077,.004)
+  const bridge=extrude(plate,striped,[[.04,.12],[.13,.06],[.50,.171],[.58,.155],[.627,.202],[.531,.317],[.382,.287],[.32,.213],[.17,.172]],.012,.077,.004)
   bridge.rotation.z=a
   for(const [u,v,r] of [[.527,.236,.033],[.391,.216,.022],[.121,.121,.024]]){
    const x=u*Math.cos(a)-v*Math.sin(a),y=u*Math.sin(a)+v*Math.cos(a)
@@ -422,7 +491,7 @@ export function build(canvas,context){
   ring(plate,dark,.073,.08,-.002,.009,48).position.set(px,py,-.002)
  }
  for(const sign of [-1,1]){
-  extrude(plate,silver,[[.57,.52],[.08,.71],[-.51,.55],[-.38,.405],[.04,.533],[.51,.381]].map(([x,y])=>[x,y*sign]),.048,-.133)
+  extrude(plate,striped,[[.57,.52],[.08,.71],[-.51,.55],[-.38,.405],[.04,.533],[.51,.381]].map(([x,y])=>[x,y*sign]),.048,-.133)
   for(const x of [-.38,.04,.46]){
    const y=(x===.04?.61:.495)*sign
    cylinder(plate,gold,.055,.029,-.137,x,y,24)
@@ -439,13 +508,41 @@ export function build(canvas,context){
   cylinder(plate,satin,.04,.021,.083,x,y,20)
   cylinder(plate,i%2?blued:ruby,.023,.026,.089,x,y,20)
  }
+ // A skeletonised motion-work bridge sits between the dial and the train.
+ // Three cutouts leave the central pinion and the outer ratchet teeth visible.
+ const carrier=group(root)
+ ring(carrier,striped,.52,.619,.061,.024,128)
+ cut(carrier,polished,[[.511,.052],[.535,.052],[.54,.066],[.532,.078],[.513,.078]])
+ ring(carrier,dark,.598,.61,.073,.007)
+ ring(carrier,gold,.62,.632,.066,.012)
+ ring(carrier,striped,.097,.158,.065,.029,96)
+ ring(carrier,polished,.093,.108,.079,.009,64)
+ for(let i=0;i<3;i++){
+  const a=i*TAU/3+.35
+  const wing=extrude(carrier,striped,[[.115,-.057],[.29,-.028],[.50,-.061],[.538,-.098],[.55,.137],[.472,.084],[.298,.045],[.119,.064]],.021,.053,.005)
+  wing.rotation.z=a
+  for(const r of [.316,.555]){
+   const x=r*Math.cos(a),y=r*Math.sin(a)
+   ring(carrier,polished,.024,.044,.079,.01,36).position.set(x,y,.079)
+   if(r>.5)screw(carrier,x,y,.08,.032,blued,ink,1,a+.38)
+   else{
+    cylinder(carrier,gold,.026,.016,.082,x,y,24)
+    mesh(carrier,new T.SphereGeometry(.018,24,10),ruby,x,y,.091).scale.z=.44
+   }
+  }
+ }
+ for(let j=0;j<90;j++){
+  const a=j*TAU/90
+  block(carrier,gold,.013,.024,.012,.637*Math.sin(a),.637*Math.cos(a),.063).rotation.z=-a
+ }
+ bake(carrier)
  // Jewel seats carried by the train bridges above the wheels.
  const links=[
   [[-.43,-.51],[-.395,-.376],[-.22,-.37],[-.14,-.33],[.019,-.394],[.20,-.249],[.271,-.25],[.416,-.469],[.378,-.535],[.204,-.36],[.006,-.48],[-.146,-.433],[-.35,-.469]],
   [[.586,.3],[.452,.149],[.346,.146],[.331,.07],[.412,.04],[.431,-.165],[.395,-.312],[.473,-.407],[.537,-.214],[.493,.039],[.639,.18]],
   [[-.429,.489],[-.381,.303],[-.316,.26],[-.239,.322],[-.096,.304],[-.017,.319],[.163,.431],[.36,.418],[.424,.506],[.165,.521],[-.048,.397],[-.299,.406],[-.352,.534]]
  ]
- for(const pts of links)extrude(plate,silver,pts,.015,-.119,.006)
+ for(const pts of links)extrude(plate,striped,pts,.015,-.119,.006)
  for(const [x,y] of [[.24,-.3],[-.138,-.385],[.382,.11],[.48,-.188],[-.043,.36],[-.33,.319],[.174,.482]]){
   cylinder(plate,gold,.042,.021,-.119,x,y,36)
   ring(plate,polished,.022,.039,-.131,.006,32).position.set(x,y,-.131)
@@ -499,9 +596,13 @@ export function build(canvas,context){
   const a=-i*TAU/12
   for(let dx of i===0?[-.034,.034]:[0]){
    const x=-Math.sin(a)*.622+dx,y=Math.cos(a)*.622
-   const b=extrude(face,polished,[[-.014,-.052],[.014,-.052],[.023,.047],[-.023,.047]],.015,.139,.004)
+   const base=extrude(face,dark,[[-.02,-.057],[.02,-.057],[.028,.05],[-.028,.05]],.003,.131,.001)
+   base.position.set(x,y,.131);base.rotation.z=a
+   const b=extrude(face,polished,[[-.014,-.05],[.014,-.05],[.02,.045],[-.02,.045]],.012,.139,.007)
    b.position.x=x;b.position.y=y;b.rotation.z=a
-   block(face,lume,.013,.075,.006,x,y,.157).rotation.z=a
+   block(face,ink,.019,.077,.003,x,y,.157).rotation.z=a
+   block(face,lume,.013,.069,.004,x,y,.159).rotation.z=a
+   block(face,polished,.028,.009,.003,x-Math.sin(a)*.042,y+Math.cos(a)*.042,.158).rotation.z=a
   }
  }
  bake(face)
@@ -516,13 +617,17 @@ export function build(canvas,context){
    const inset=new T.CircleGeometry(.217,80),uv=inset.attributes.uv,pos=inset.attributes.position
    for(let j=0;j<uv.count;j++)uv.setXY(j,(cx+pos.getX(j))/1.672+.5,(cy+pos.getY(j))/1.672+.5)
    mesh(subs,inset,register,cx,cy,.115)
+   // Fine polished steps between the printed scale and the engine-turned well.
+   ring(subs,polished,.100,.106,.116,.003,72).position.set(cx,cy,.116)
+   ring(subs,satin,.197,.201,.1165,.004,80).position.set(cx,cy,.1165)
    lathe(subs,polished,[[.206,.114],[.219,.114],[.224,.129],[.218,.136],[.211,.134]],0,80).position.set(cx,cy,0)
    ring(subs,dark,.205,.208,.119,.008,80).position.set(cx,cy,.119)
    const g=group(subs,cx,cy,0)
    g.userData={a,n};pointers.push(g)
-   extrude(g,blued,[[-.008,-.035],[.008,-.035],[.004,.15],[0,.181],[-.004,.15]],.005,.133,.001)
+   extrude(g,blued,[[-.007,-.036],[-.012,-.052],[.012,-.052],[.007,-.036],[.005,.144],[0,.188],[-.005,.144]],.005,.133,.0015)
    cylinder(g,polished,.024,.012,.145,0,0,32)
-   cylinder(g,ink,.013,.009,.153,0,0,16)
+   cylinder(g,ink,.013,.009,.153,0,0,24)
+   cylinder(g,silver,.006,.005,.158,0,0,24)
    bake(g)
   })
   bake(subs);subs.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true})
@@ -544,9 +649,14 @@ export function build(canvas,context){
  const hours=hand(.177,.47,.041),minutes=hand(.206,.72,.029)
  const seconds=group(root)
 
- block(seconds,accent,.008,.89,.007,0,.311,.239)
+ extrude(seconds,accent,[[-.004,-.141],[.004,-.141],[.003,.701],[0,.78],[-.003,.701]],.005,.237,.0008)
+ ring(seconds,polished,.032,.036,.239,.007,48).position.y=-.164
  ring(seconds,accent,.023,.035,.239,.008,40).position.y=-.164
- cylinder(seconds,polished,.039,.019,.244);cylinder(seconds,blued,.02,.008,.256);cylinder(seconds,polished,.009,.006,.261);bake(seconds)
+ cylinder(seconds,polished,.042,.016,.244)
+ ring(seconds,polished,.022,.04,.254,.007,56)
+ cylinder(seconds,ink,.024,.006,.256)
+ mesh(seconds,new T.SphereGeometry(.016,32,16),blued,0,0,.258).scale.z=.38
+ bake(seconds)
  const cover=crystal(.837,1)
  root.add(cover)
  const glassEdge=group(root)
@@ -561,17 +671,20 @@ export function build(canvas,context){
   const prevKey=prev
   prev=key
   const m=palettes[2][opts[2]][1]
-  polished.color.set(m);satin.color.set(m).multiplyScalar(.85)
+  polished.color.set(m);satin.color.set(m).multiplyScalar(.85);rotorMetal.color.set(m)
   if(prevKey[3]!==key[3])for(const strap of straps)strap.userData.leather.color.set(palettes[3][opts[3]][1]).multiplyScalar(1.57)
   if(prevKey[4]!==key[4])addSubs(opts[4])
   if(prevKey.slice(0,3)!==key.slice(0,3)||prevKey[4]!==key[4]){artwork(cv,opts);tex.needsUpdate=true}
  }
  function draw(state){
-  const {w,h,p,opts,turn,tilt,zoom,tick,photo}=state
+  const {w,h,p,opts,turn,tilt,zoom,tick,photo,light=0}=state
   const {x,y,r,rx,ry,rz,a,b,k,compact}=pose(p,w,h)
   update(opts)
-  const ratio=photo?1:Math.min(Math.max(devicePixelRatio,1.22),2,2048/Math.max(w,h))
-  if(lastW!==w||lastH!==h){
+  // Bound the multisampled target on high-density and ultrawide displays.
+  const ratio=photo?1:Math.min(Math.max(devicePixelRatio,1.3),2,2304/Math.max(w,h),Math.sqrt(2450000/(w*h)))
+  scene.environmentRotation.set(.038*light,-.173*light,.035*light)
+  key.position.set(-3.5+1.15*light,4.3+.36*light,7)
+  if(lastW!==w||lastH!==h||renderer.getPixelRatio()!==ratio){
    renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);lastW=w;lastH=h
   }
   const complete=zoom<=.4
@@ -589,27 +702,29 @@ export function build(canvas,context){
   face.position.z=1.305*(1-ease(p,.194,.545))
   face.rotation.z=-.34*(1-b)
   back.position.z=-1.32*(1-ease(p,.14,.36))
-  engine.position.z=-.57*(1-fold)
+  engine.position.z=-.69*(1-fold)-.024*fold
+  carrier.position.z=-.02-.24*(1-ease(p,.14,.36))
+  carrier.rotation.z=.94*(1-ease(p,.13,.392))
   for(let i=0;i<wheels.length;i++){
    const {g,x,y,z,n}=wheels[i],f=1-ease(p,.014+.012*i,.252+.012*i)
    const angle=i*2.4
-   g.position.set(x*(1+1.88*f)+.14*f*Math.cos(angle),y*(1+1.68*f)+.12*f*Math.sin(angle)+(i===1?.135*f:0),z+f*(i===0?.699:i%3*.262+.25))
+   g.position.set(x*(1+1.88*f)+.14*f*Math.cos(angle),y*(1+1.68*f)+.12*f*Math.sin(angle)+(i===1?.135*f:0),z+f*(i===0?.859:i%3*.262+.25))
    const size=1+(i===1?.64:.38)*f;g.scale.setScalar(size)
-   g.rotation.z=i===1?Math.sin(p*43+tick*6)*1.32:(i%2?-1:1)*(p*15+tick*.023)*58/n
+   g.rotation.z=i===1?Math.sin(p*43+tick*12.56637)*1.23:(i%2?-1:1)*(p*15+tick*.023)*58/n
    g.rotation.x=f*(i===1?.36:.28*Math.cos(i))
   }
-  const handGap=.005*(1-ease(p,.305,.594))
+  const handGap=.003*(1-ease(p,.305,.594))
   dial.position.z=face.position.z+.129;dial.rotation.z=face.rotation.z
   for(const point of pointers){
    const {a,n}=point.userData
    point.rotation.z=a-tick*TAU/(n===60?60:n===30?1800:86400)
   }
-  hours.rotation.z=TAU*(1.84-tick/3600)/12
-  minutes.rotation.z=-TAU*(10+tick/60)/60
+  hours.rotation.z=TAU*(1.858-tick/3600)/12
+  minutes.rotation.z=-TAU*(8.54+tick/60)/60
   subs.position.z=face.position.z;subs.rotation.z=face.rotation.z
   hands.position.z=face.position.z+handGap;hands.rotation.z=face.rotation.z
   seconds.position.z=hands.position.z+handGap*.52
-  seconds.rotation.z=-TAU*(36.2+tick)/60+face.rotation.z
+  seconds.rotation.z=-TAU*(37.4+Math.floor(tick*6)/6)/60+face.rotation.z
   cover.position.z=.271+seconds.position.z
   glassEdge.position.z=cover.position.z
   cover.visible=glassEdge.visible=true
@@ -619,9 +734,18 @@ export function build(canvas,context){
    g.visible=v<1;g.position.y=(i?1:-1)*v*4.95
   })
   rotor.rotation.z=.57*Math.sin(p*10.2)+turn*k*.79+.23*Math.sin(tilt*k*3)
+  // The simple crystal shader remains available on GPUs without HDR targets.
+  const fine=lens&&canvas.width*canvas.height<=4300000
+  cover.visible=!fine;rearGlass.visible=!fine||a<.84
+  if(fine){
+   if(lens.draw(scene,cam,root,cover,rearGlass,scale*ratio,1-a,.04*Math.sin(9*p)+light*.146))return
+   lens.dispose();lens=null
+   cover.visible=rearGlass.visible=true
+  }
   renderer.render(scene,cam)
  }
  function dispose(){
+  lens?.dispose()
   const mats=new Set()
   scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)mats.add(o.material)})
   mats.forEach(m=>{m.map?.dispose();m.bumpMap?.dispose();m.alphaMap?.dispose();m.dispose()});band.dispose();lining.dispose();scene.environment.dispose();key.shadow.dispose();renderer.dispose()

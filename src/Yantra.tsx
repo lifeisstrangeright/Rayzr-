@@ -14,7 +14,7 @@ function readCode(){
  if(values.every((v,i)=>palettes[i][v]))return values
 }
 function Mark(){return <svg aria-hidden width="33" height="25" viewBox="0 0 34 24" fill="currentColor"><path d="M0 2h6l10 15-1.4 2L0 2Zm9 0h5l4 6-2 3L9 2Zm20 0h5L17 23l-1.3-2L29 2Zm-9 0h5l-8 11-1-1.3L20 2Z"/></svg>}
-type Config={w:number,h:number,p:number,turn:number,tilt:number,zoom:number,tick:number,opts:number[],photo?:boolean}
+type Config={w:number,h:number,p:number,turn:number,tilt:number,zoom:number,tick:number,opts:number[],photo?:boolean,light?:number}
 type Api={draw:(s:Config)=>void,dispose:()=>void}
 const info=[
  ['Case','40 mm','A stepped bezel frames the minute track.'],
@@ -97,12 +97,22 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
    c.imageSmoothingQuality='high'
    c.drawImage(image,x-w/2,y-h/2,w,h)
   }
+  // A pointer moves the studio key across the piece without changing its pose.
+  let light=0,clock=0,clockAt=0
+  function moveKey(e:PointerEvent){
+   if(still.matches||e.pointerType!=='mouse'||!model||dialog.current?.open)return
+   const {x,r}=pose(view.current.p,s.w,s.h)
+   light=Math.max(-1,Math.min(1,(e.clientX-x)/(2*r)))
+   request()
+  }
+  function settleKey(){light=0;request()}
   function resize(){
    s.w=stage.clientWidth;s.h=stage.clientHeight
    total=Math.max(1,el.offsetHeight-stage.offsetHeight)
    scroll()
   }
   function scroll(){
+   light=0
    target=Math.min(1,Math.max(0,-el.getBoundingClientRect().top/total))
    request()
   }
@@ -150,11 +160,28 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
    stage.classList.toggle('vy-split',part===1)
    stage.classList.toggle('vy-build',part===3)
    stage.classList.toggle('vy-portrait',compact)
-   if(still.matches)s.tick=0
+   clearTimeout(timer)
+   if(still.matches){s.tick=0;s.light=0;clockAt=0}
    else if(!document.hidden&&(model||codeFor(s.opts)!==codeFor(defaults))){
-    s.tick=ease(p,.245,.318)*Math.floor(now*.006)/6
-    clearTimeout(timer);if(p>.245&&!frame&&!dialog.current?.open)timer=window.setTimeout(request,170-now%(1000/6))
-   }
+    const from=s.light||0
+    s.light=from+(light-from)*(1-Math.exp(-15*dt))
+    if(Math.abs(light-s.light)>.002)request()
+    else s.light=light
+    // Only accumulate elapsed time with the mechanism assembled. This keeps
+    // the hands from spinning through the page's entire lifetime on replay.
+    if(p>.32){
+     if(clockAt)clock+=(now-clockAt)*.001
+     clockAt=now
+     const reverseView=p>.84&&Math.cos(s.turn)<0
+     const running=model&&((p>.32&&p<.52)||reverseView)
+     const rate=running?20:6
+     s.tick=Math.floor(clock*rate)/rate
+     if(!frame&&!dialog.current?.open)timer=window.setTimeout(request,1000/rate+2-clock*1000%(1000/rate))
+    }else{
+     clockAt=0;s.tick=0
+     if(p<.13)clock=0
+    }
+   }else clockAt=0
    if(model){
     try{model.draw(s);web.style.visibility='visible';poster.style.visibility='hidden'}
     catch{lost()}
@@ -171,7 +198,7 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
    // Render a fresh plate at export resolution, independent of the phone screen.
    if(model){
     try{
-     model.draw({...s,w:1500,h:1260,p:1,photo:true})
+     model.draw({...s,w:1500,h:1260,p:1,photo:true,light:0})
      c.drawImage(web,0,210,1500,1260)
     }finally{model.draw(s)}
    }else c.drawImage(img,750-k*x,840-k*y,k*s.w,k*s.h)
@@ -200,6 +227,8 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
    }).catch(()=>{if(!destroyed)lost()})
   }
   const startup=requestAnimationFrame(()=>{if(!destroyed)init()})
+  stage.addEventListener('pointermove',moveKey)
+  stage.addEventListener('pointerleave',settleKey)
   web.addEventListener('webglcontextlost',lost)
   window.addEventListener('scroll',scroll,{passive:true});window.addEventListener('hashchange',sync)
   document.addEventListener('visibilitychange',request);still.addEventListener('change',request)
@@ -208,6 +237,8 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
    cancelAnimationFrame(startup);clearTimeout(timer);cancelAnimationFrame(frame);ro.disconnect()
    window.removeEventListener('scroll',scroll);window.removeEventListener('hashchange',sync)
    document.removeEventListener('visibilitychange',request);still.removeEventListener('change',request)
+   stage.removeEventListener('pointermove',moveKey)
+   stage.removeEventListener('pointerleave',settleKey)
    web.removeEventListener('webglcontextlost',lost);model?.dispose()
   }
  },[])

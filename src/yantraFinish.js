@@ -39,8 +39,8 @@ export function studio(){
 // Machining follows the object's local coordinates. The two directions for the
 // finishing tool are concentric (wheel, case) and lengthwise (satin hardware).
 export function finish(m,type){
- const metal=type==='turned'||type==='brushed'
- const satin=type==='brushed'
+ const metal=type==='turned'||type==='brushed'||type==='geneva'
+ const satin=type!=='turned'
  m.customProgramCacheKey=()=>type
  m.onBeforeCompile=shader=>{
   shader.vertexShader='varying vec3 vyLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvyLocal=position;')
@@ -65,25 +65,44 @@ export function finish(m,type){
     float variation=${satin?'(.17+.67*roll+.37*bounce+.22*soft)':'(.44+.52*roll+.52*soft)'};
     outgoingLight*=mix(.85,variation,face*face)*brush;
     outgoingLight+=diffuseColor.rgb*(.005+.034*soft+flash*${satin?'.092':'.30'})*brush;
-    outgoingLight*=.21+.79*contact;
+    outgoingLight*=.23+.77*contact;
+    ${type==='geneva'?`
+     float tracks=(xy.x-.31*xy.y)*9.;
+     float wave=fract(tracks+.11*sin(xy.y*4.7));
+     float milling=.79+.42*wave+.092*sin(wave*4.8+refl.y*3.);
+     float feather=sin(wave*183.)*.058*(1.-smoothstep(.4,2.,fwidth(tracks)*25.));
+     outgoingLight*=milling+feather;
+     outgoingLight+=diffuseColor.rgb*.055*pow(wave,5.);
+    `:''}
    `:type==='enamel'?`
     float flash=dot(dir,normalize(vec2(-.58,.78)+refl.xy*.6));
     float streak=pow(abs(flash),10.);
     float roll=pow(abs(flash),2.);
-    float radial=1.-smoothstep(.55,.82,rad)*.68;
+    float radial=1.-smoothstep(.47,.82,rad)*.78;
+    float sun=pow(abs(dot(dir,normalize(vec2(.51,.76)+refl.xy*.72))),38.);
+    float grainLine=sin(atan(dir.y,dir.x)*848.)*(.05+.065*grain)*(1.-smoothstep(.002,.006,length(fwidth(dir))));
+    outgoingLight*=1.+grainLine*smoothstep(.07,.51,rad);
     float shadow=1.-smoothstep(.735,.827,rad)*.79;
     float rimTrack=smoothstep(.721,.735,rad);
-    outgoingLight*=mix(.17+.39*roll+.51*streak,.45,rimTrack);
-    outgoingLight+=diffuseColor.rgb*(.068+.17*streak)+vec3(.004,.007,.011)*pow(abs(flash),44.);
+    outgoingLight*=mix(.135+.315*roll+.52*streak,.45,rimTrack);
+    outgoingLight+=diffuseColor.rgb*(.04+.12*streak+.092*sun)+vec3(.004,.007,.011)*pow(abs(flash),44.);
     outgoingLight=mix(outgoingLight*radial*shadow,diffuseColor.rgb*(.48+.23*roll),rimTrack*.91)*(.34+.66*contact)*(.935+.13*grain);
    `:type==='register'?`
     float graze=dot(dir,normalize(vec2(.86,.27)+refl.xy*.44));
-    float groove=sin(rad*1240.)*.11*(1.-smoothstep(.5,3.,fwidth(rad)*383.));
-    outgoingLight*=(.59+.34*pow(abs(graze),7.)+groove)*(.97+.08*grain)*(.25+.75*contact);
+    // Reconstruct the subdial's centre from its location on the complete dial.
+    vec2 well=abs(xy.x)>abs(xy.y)?vec2(sign(xy.x)*.336072,0.):vec2(0.,-.341088);
+    float radius=length(xy-well);
+    graze=dot(normalize(xy-well+vec2(.00001)),normalize(vec2(.91,-.42)+refl.xy*.58));
+    float groove=sin(radius*915.)*.235*(1.-smoothstep(.45,1.4,fwidth(radius)*236.));
+    float depth=1.-smoothstep(.156,.214,radius)*.44;
+    outgoingLight*=depth*mix(.79+.29*abs(graze),1.04,smoothstep(.098,.108,radius));
+    outgoingLight*=(.56+.46*pow(abs(graze),7.)+groove)*(.97+.08*grain)*(.25+.75*contact);
    `:`
     float along=clamp((abs(xy.y)-1.)*.95,0.,1.);
     float darken=.35+.65*smoothstep(.988,1.19,length(xy));
-    float pores=.89+.22*grain;
+    float pores=.86+.28*grain;
+    float creases=sin(xy.y*67.+sin(xy.x*8.)*.85+2.3*sin(xy.y*23.+xy.x*5.));
+    pores*=1.-.14*pow(max(0.,creases),9.)*smoothstep(.27,.44,abs(xy.x));
     outgoingLight*=darken*pores*(.25+.75*contact)*(.74+.26*along);
    `}
    #include <opaque_fragment>
@@ -186,7 +205,7 @@ export function leatherSet(){
   const y=j*c.height/24
   ctx.fillStyle='#170e0ae3';ctx.beginPath();ctx.ellipse(x,y,7.1,10.5,.22,0,TAU);ctx.fill()
  }
- const mat=new T.MeshStandardMaterial({map:mapped(c),bumpMap:mapped(height,false),bumpScale:.035,roughness:.38,side:T.DoubleSide})
+ const mat=new T.MeshStandardMaterial({map:mapped(c),bumpMap:mapped(height,false),bumpScale:.061,roughness:.39,side:T.DoubleSide})
  return finish(mat,'hide')
 }
 

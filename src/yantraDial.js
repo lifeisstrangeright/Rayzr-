@@ -51,7 +51,7 @@ export function artwork(canvas,options){
  c.save();c.translate(canvas.width/2,canvas.height/2);c.scale(canvas.width/1000,canvas.height/1000)
  star(c,color,501)
  // A fine engine-turned rosette cut into the centre of the dial.
- c.save();c.globalAlpha=.16;c.strokeStyle=ink;c.lineWidth=.9
+ c.save();c.globalAlpha=.11;c.strokeStyle=ink;c.lineWidth=.9
  for(let i=0;i<116;i++){
   c.rotate(TAU/116);c.beginPath();c.ellipse(0,172,51,172,.3,0,TAU);c.stroke()
  }
@@ -68,7 +68,7 @@ export function artwork(canvas,options){
  for(const k of [-1,1]){c.beginPath();c.moveTo(0,24);c.lineTo(k*37,-15);c.lineTo(k*16,-10);c.fill()}
  c.restore()
  label(c,'VĀYU',-219,55,ink,'Georgia',10)
- label(c,'BENGALURU',-172,16,ink,'Arial',4)
+ label(c,'BENGALURU',-172,15,ink,'Arial',4.6)
  if(l===1){label(c,'YANTRA',151,23,ink,'Georgia',5);label(c,'AUTOMATIC',192,14,ink,'Arial',3)}
  else if(l===2)label(c,'AUTOMATIC',-104,15,ink,'Arial',3)
  const dark=s===1||s===3||(!s&&d===2)
@@ -83,8 +83,8 @@ export function artwork(canvas,options){
   const bevel=c.createRadialGradient(7,8,28,1,1,124)
   bevel.addColorStop(0,'#1a110433');bevel.addColorStop(.73,'#10080000');bevel.addColorStop(.9,'#180f0514');bevel.addColorStop(1,'#16090094')
   disk(c,125,bevel)
-  for(let i=5;i<125;i+=2.9)disk(c,i,'#0f0b0839',1)
-  disk(c,63,si,1.4);disk(c,119,si,1.5)
+  for(let i=5;i<125;i+=3.2)disk(c,i,'#0f0b0839',1)
+  disk(c,62,'#140e1038');disk(c,63,si,1.1);disk(c,119,si,1.5)
   for(let j=0;j<60;j++)ray(c,j/60,j%5===0?97:107,119,j%5===0?4.8:1.8,si)
   const count=n===30?3:4
   for(let j=0;j<count;j++){

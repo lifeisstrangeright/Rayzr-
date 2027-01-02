@@ -86,7 +86,11 @@ const fragmentShader=`
     vec3 coat=mix(vec3(.4,.65,1.),vec3(.93,.973,1.),smoothstep(.22,.96,angle));
     shine=coat*(1.31*soft+.45*lip+1.35*box+1.48*reflection+.86*rim*edgeLight+.048)*f;
     shine+=vec3(.18,.27,.46)*(.068*rim+.012*stripe(u,.36,.47,.039));
-    shine*=mix(.65,1.,face);
+    // A grazing softbox and its weaker double reflection on the
+    // underside of the exhibition glass.
+    float bandLight=stripe(u,-.46,-.407,.024)+.26*stripe(u,-.39,-.35,.017);
+    shine+=vec3(.67,.79,1.)*(.032*bandLight+.043*rim*(.25+edgeLight));
+    shine*=mix(.87,1.,face);
     transmission=vec3(1.-f*.66-.26*edge)*(1.-vec3(.034,.014,.006)*(1.-angle));
    }
   }
@@ -169,7 +173,7 @@ export function macroLens(renderer){
   if(!face)axis.negate()
   const pane=face?front:rear
   const c=u.centreGlass.value.setFromMatrixPosition(pane.matrixWorld).sub(cam.position)
-  u.face.value=face?1:0;u.radius.value=face?.819:.698
+  u.face.value=face?1:0;u.radius.value=face?.819:.712
   u.lightShift.value=shift
   u.focus.value=-c.z-.06+(face?.31:0)*explode
   u.aperture.value=Math.min(1.45,scale*.0047)*(.49+.51*explode)

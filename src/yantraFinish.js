@@ -39,8 +39,8 @@ export function studio(){
 // Machining follows the object's local coordinates. The two directions for the
 // finishing tool are concentric (wheel, case) and lengthwise (satin hardware).
 export function finish(m,type){
- const metal=type==='turned'||type==='brushed'||type==='geneva'
- const satin=type!=='turned'
+ const metal=['turned','brushed','geneva','rotor','circular'].includes(type)
+ const satin=type==='brushed'||type==='geneva'
  m.customProgramCacheKey=()=>type
  m.onBeforeCompile=shader=>{
   shader.vertexShader='varying vec3 vyLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvyLocal=position;')
@@ -56,22 +56,30 @@ export function finish(m,type){
     float face=abs(normal.z);
     float coord=${satin?'xy.x+.095*xy.y':'rad'};
     float lines=sin(coord*976.+sin(coord*127.)*1.67)*sin(1733.*coord);
-    float brush=1.+(grain-.5)*${satin?'.28':'.12'}+lines*.13*(1.-smoothstep(.7,3.,fwidth(coord)*424.));
+    float brush=1.+(grain-.5)*${satin?'.19':'.1'}+lines*.13*(1.-smoothstep(.7,3.,fwidth(coord)*424.));
     float sweep=dot(dir,normalize(vec2(-.61,.83)+refl.xy*.82));
     float flash=pow(abs(sweep),32.);
     float soft=pow(abs(sweep),4.);
     float bounce=smoothstep(-.4,.93,xy.x+.55*xy.y);
     float roll=.5+.5*cos(5.4*xy.x-2.7*xy.y+2.45*refl.y);
-    float variation=${satin?'(.17+.67*roll+.37*bounce+.22*soft)':'(.44+.52*roll+.52*soft)'};
+    float variation=${satin?'(.35+.52*roll+.27*bounce+.19*soft)':'(.56+.45*roll+.37*soft)'};
     outgoingLight*=mix(.85,variation,face*face)*brush;
     outgoingLight+=diffuseColor.rgb*(.005+.034*soft+flash*${satin?'.092':'.30'})*brush;
-    outgoingLight*=.23+.77*contact;
+    outgoingLight*=.34+.66*contact;
+    ${type==='rotor'||type==='circular'?`
+     float groove=sin(1017.*rad+1.4*sin(101.*rad));
+     float radial=dot(dir,normalize(vec2(.61,.74)+refl.xy*.46));
+     float streak=pow(abs(radial),12.);
+     float bands=pow(1.-abs(radial),4.);
+     float shine=.08+.26*streak+.22*bands+.035*groove;
+     outgoingLight=outgoingLight*.72+diffuseColor.rgb*shine*(.89+.2*grain)*(.25+.75*contact);
+    `:''}
     ${type==='geneva'?`
-     float tracks=(xy.x-.31*xy.y)*9.;
-     float wave=fract(tracks+.11*sin(xy.y*4.7));
+     float tracks=(xy.x-.26*xy.y)*10.3;
+     float wave=fract(tracks+.05*sin(xy.y*4.7));
      float milling=.79+.42*wave+.092*sin(wave*4.8+refl.y*3.);
      float feather=sin(wave*183.)*.058*(1.-smoothstep(.4,2.,fwidth(tracks)*25.));
-     outgoingLight*=milling+feather;
+     outgoingLight=outgoingLight*(milling+feather)*.85+diffuseColor.rgb*(.077+.082*wave)*contact;
      outgoingLight+=diffuseColor.rgb*.055*pow(wave,5.);
     `:''}
    `:type==='enamel'?`

@@ -14,7 +14,7 @@ function readCode(){
  if(values.every((v,i)=>palettes[i][v]))return values
 }
 function Mark(){return <svg aria-hidden width="33" height="25" viewBox="0 0 34 24" fill="currentColor"><path d="M0 2h6l10 15-1.4 2L0 2Zm9 0h5l4 6-2 3L9 2Zm20 0h5L17 23l-1.3-2L29 2Zm-9 0h5l-8 11-1-1.3L20 2Z"/></svg>}
-type Config={w:number,h:number,p:number,turn:number,tilt:number,zoom:number,tick:number,opts:number[],photo?:boolean,light?:number}
+type Config={w:number,h:number,p:number,turn:number,tilt:number,zoom:number,tick:number,opts:number[],photo?:boolean,light?:number,weight?:number}
 type Api={draw:(s:Config)=>void,dispose:()=>void}
 const info=[
  ['Case','40 mm','A stepped bezel frames the minute track.'],
@@ -35,11 +35,14 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
  function rotate(dx:number,dy:number){
   const v=view.current
   v.turn+=dx;v.tilt=Math.max(-1.13,Math.min(1.13,v.tilt+dy))
-  flip(Math.cos(v.turn)<0);api.current?.request()
+  flip(Math.cos(v.turn-.22)<0);api.current?.request()
  }
  function reverse(){
   const v=view.current
-  v.turn=(rear?0:Math.PI)+.22;v.tilt=.1;flip(!rear);api.current?.request()
+  const aim=rear ? .22 : Math.PI+.22
+  const step=Math.atan2(Math.sin(aim-v.turn),Math.cos(aim-v.turn))
+  v.turn+=Math.abs(step)>Math.PI-.001?(rear?-Math.PI:Math.PI):step
+  v.tilt=.1;flip(!rear);api.current?.request()
  }
  function magnify(n:number){n=Math.round(n*10)/10;view.current.zoom=n;scale(n);api.current?.request()}
  function reset(){
@@ -79,9 +82,14 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
   }
   if(!readCode())plate('open')
   function drawPreview(){
-   const {x,y,r}=pose(s.p,s.w,s.h)
-   const name=['open','calibre','face',Math.cos(s.turn)<0?'reverse':'design'][at]
-   if(codeFor(s.opts)!==codeFor(defaults)||!name){plain.draw(s);return}
+   const {x,y,r,macro}=pose(s.p,s.w,s.h)
+   const rear=at===3&&Math.cos(s.turn-.22)<0
+   const finish=['reverse','steel','rose'][s.opts[2]]
+   const name=macro>.17?'calibre':['open','calibre','face',rear?finish:'design'][at]
+   // The lining and calibre are independent of the strap and dial colours.
+   // Keep a matching full render of every case finish on WebGL-free devices.
+   const standard=codeFor(s.opts)===codeFor(defaults)
+   if(!name||(!standard&&!rear&&!(name==='calibre'&&s.opts[2]===0))){plain.draw(s);return}
    const image=plate(name)
    if(!image.naturalWidth){
     if(image.complete)plain.draw(s)
@@ -127,6 +135,50 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
    model?.dispose();model=undefined
    setMode('flat');request()
   }
+  // The pointer is the target. The displayed case and its free winding
+  // weight each have their own response time.
+  let turn=0,pitch=0,magnification=1,omega=0,weight=0,roll=0
+  const output={...s}
+  function animateView(dt:number){
+   const {rx,ry,rz,k}=pose(s.p,s.w,s.h)
+   const settled=still.matches||!model
+   const chase=(from:number,to:number,rate:number)=>{
+    const v=settled?to:to+(from-to)*Math.exp(-rate*dt)
+    if(Math.abs(to-v)<.0008)return to
+    request()
+    return v
+   }
+   // Keep drag history from adding extra turns when scrolling out of Design.
+   if(!pointer.current&&Math.abs(s.turn)>Math.PI*2){
+    const whole=Math.trunc(s.turn/(2*Math.PI))*2*Math.PI
+    turn-=whole;s.turn-=whole
+   }
+   const before=turn
+   turn=chase(turn,s.turn,pointer.current?32:8.3)
+   pitch=chase(pitch,s.tilt,pointer.current?32:11)
+   magnification=chase(magnification,s.zoom,12)
+   const az=ry+k*turn,el=rx+k*pitch
+   // Project world gravity onto the rotating plane of the caseback. When
+   // the crystal lies horizontal, gravity exerts no torque about the axle.
+   const gx=Math.cos(az)*Math.sin(rz)+Math.sin(az)*Math.sin(el)*Math.cos(rz)
+   const gy=Math.cos(el)*Math.cos(rz)
+   const rest=Math.atan2(gx,gy)
+   const impulse=(rz-roll)*Math.cos(az)+k*(turn-before)*Math.sin(el)
+   roll=rz
+   if(settled||s.p<=.065){
+    weight=rest;omega=0
+   }else{
+    weight+=impulse*.82
+    const steps=Math.max(1,Math.ceil(dt*120)),h=dt/steps
+    for(let j=0;j<steps;j++){
+     omega+=(63*(gx*Math.cos(weight)-gy*Math.sin(weight))-5.5*omega)*h
+     weight+=omega*h
+    }
+    if(Math.abs(omega)>.003||Math.abs(Math.sin(rest-weight))>.0015)request()
+    else{weight=rest;omega=0}
+   }
+   Object.assign(output,s,{turn,tilt:pitch,zoom:magnification,weight})
+  }
   function draw(now:number){
    frame=0
    const dt=Math.min(.07,(now-last)*.001);last=now
@@ -137,14 +189,15 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
     velocity=(velocity-v*rate*dt)*Math.exp(-rate*dt)
     request()
    }
-   const p=s.p,part=p<.22?0:p<.52?1:p<.849?2:3
+   animateView(dt)
+   const p=s.p,part=p<.22?0:p<.487?1:p<.849?2:3
    if(at!==part){
     at=part;setChapter(part);showDetail(-1);open(false)
     sections.forEach((n,i)=>{n.inert=i!==part})
    }
-   const edges=[0,ease(p,.125,.285),ease(p,.444,.582),ease(p,.779,.91)]
+   const edges=[0,ease(p,.125,.285),ease(p,.414,.506),ease(p,.779,.91)]
    panels.forEach((node,i)=>{node.style.transform='translate3d(0,'+(1-edges[i+1])*100+'%,0)'})
-   const visibility=[1-ease(p,.052,.18),ease(p,.237,.315)*(1-ease(p,.41,.492)),ease(p,.61,.686)*(1-ease(p,.738,.813)),ease(p,.865,.947)]
+   const visibility=[1-ease(p,.052,.18),ease(p,.237,.315)*(1-ease(p,.40,.458)),ease(p,.61,.686)*(1-ease(p,.738,.813)),ease(p,.865,.947)]
    sections.forEach((node,i)=>{
     node.style.opacity=String(visibility[i]);node.style.visibility=visibility[i]>.001?'visible':'hidden'
     node.style.transform='translate3d(0,'+(i===part?(1-visibility[i])*(p>beats[i]?-34:34):0)+'px,0)'
@@ -152,12 +205,13 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
    stage.style.setProperty('--inkword',String(1-ease(p,.03,.205)))
    stage.style.setProperty('--wordshift',String(-p*70)+'vh')
 
-   const {r,x,y,compact}=pose(p,s.w,s.h)
+   const {r,x,y,compact,macro}=pose(p,s.w,s.h)
    stage.style.setProperty('--r',r+'px');stage.style.setProperty('--cx',x+'px');stage.style.setProperty('--cy',y+'px')
    stage.style.setProperty('--shadow',String((1-edges[1])*.37+edges[3]*.19))
 
    stage.classList.toggle('vy-dark',part===2)
    stage.classList.toggle('vy-split',part===1)
+   stage.classList.toggle('vy-closeup',macro>.25)
    stage.classList.toggle('vy-build',part===3)
    stage.classList.toggle('vy-portrait',compact)
    clearTimeout(timer)
@@ -170,12 +224,12 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
     // Only accumulate elapsed time with the mechanism assembled. This keeps
     // the hands from spinning through the page's entire lifetime on replay.
     if(p>.32){
-     if(clockAt)clock+=(now-clockAt)*.001
+     if(clockAt)clock+=Math.min(.5,(now-clockAt)*.001)
      clockAt=now
-     const reverseView=p>.84&&Math.cos(s.turn)<0
-     const running=model&&((p>.32&&p<.52)||reverseView)
-     const rate=running?20:6
-     s.tick=Math.floor(clock*rate)/rate
+     const reverseView=p>.84&&Math.cos(turn-.22)<0
+     const running=model&&((p>.32&&p<.563)||reverseView)
+     const rate=running?30:6
+     s.tick=clock
      if(!frame&&!dialog.current?.open)timer=window.setTimeout(request,1000/rate+2-clock*1000%(1000/rate))
     }else{
      clockAt=0;s.tick=0
@@ -183,7 +237,7 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
     }
    }else clockAt=0
    if(model){
-    try{model.draw(s);web.style.visibility='visible';poster.style.visibility='hidden'}
+    try{model.draw({...output,light:s.light,tick:s.tick});web.style.visibility='visible';poster.style.visibility='hidden'}
     catch{lost()}
    }else drawPreview()
   }
@@ -198,9 +252,9 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
    // Render a fresh plate at export resolution, independent of the phone screen.
    if(model){
     try{
-     model.draw({...s,w:1500,h:1260,p:1,photo:true,light:0})
+     model.draw({...s,weight,w:1500,h:1260,p:1,photo:true,light:0})
      c.drawImage(web,0,210,1500,1260)
-    }finally{model.draw(s)}
+    }finally{model.draw({...output,light:s.light,tick:s.tick})}
    }else c.drawImage(img,750-k*x,840-k*y,k*s.w,k*s.h)
    c.restore()
    c.textAlign='center';c.fillStyle='#132f29';c.font='60px Georgia';c.fillText('V Ā Y U',750,119)
@@ -266,7 +320,7 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
  </section>
  <section className="vy-page vy-two">
   <div><small>02 &nbsp; / &nbsp; The movement</small><h2>Behind<br/><em>the dial.</em></h2></div>
-  <div><small>Exhibition back</small><p>Follow the brass wheels as they settle between the bridges.</p><button className="vy-link" onClick={()=>go(2)}>See the details <ArrowRight/></button></div>
+  <div><small>Exhibition back</small><p>Watch the balance spring breathe beneath the rotor.</p><button className="vy-link" onClick={()=>go(2)}>See the details <ArrowRight/></button></div>
  </section>
  <section className="vy-page vy-three" aria-label="Explore the watch">
   <h2 className="sr-only">Watch details</h2>
@@ -296,7 +350,7 @@ export default function Yantra({back,quote}:{back:()=>void,quote:()=>void}){
    {fields.map((name,i)=><div className={'vy-row '+(i===tab?'vy-on':'')} key={name} role="group" aria-label={name}>
     <div>{name}<span>{palettes[i][options[i]][0]}</span></div>
     <div>{palettes[i].map(([title,color],j)=><button key={title} aria-label={name+' '+title} title={title||''} aria-pressed={j===options[i]}
-     onClick={()=>{const o=[...options];o[i]=j;configure(o);if(rear)reset()}}>
+     onClick={()=>{const o=[...options];o[i]=j;configure(o);if(rear&&i!==2&&i!==3)reset()}}>
      {i===4?title:<i style={{'--shade':color||palettes[0][options[0]][1]} as CSSProperties}/>}
     </button>)}</div>
    </div>)}

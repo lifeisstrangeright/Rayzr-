@@ -117,11 +117,12 @@ export function leather(color){
 // The shared projection keeps the 3D and canvas layouts aligned in every chapter.
 export function pose(p,w,h){
  const compact=w<740&&h>w*.96
- const a=ease(p,.075,.34),b=ease(p,.39,.64),k=ease(p,.748,.931)
+ const a=ease(p,.073,.343),b=ease(p,.477,.661),k=ease(p,.748,.931)
+ const macro=ease(p,.403,.493)*(1-ease(p,.493,.598))
  const blend=(x,y,z,last)=>mix(mix(mix(x,y,a),z,b),last,k)
- const r=compact?blend(Math.min(w*.302,h*.142),Math.min(w*.362,h*.17),Math.min(w*.328,h*.179),Math.min(w*.293,h*.136)):
- blend(Math.min(w*.173,h*.205),Math.min(w*.173,h*.255),Math.min(w*.194,h*.265),Math.min(w*.19,h*.266))
- return {r,x:w*(compact?.5:blend(.645,.5,.5,.306)),
+ const r=compact?blend(Math.min(w*.291,h*.136),Math.min(w*.38,h*.175),Math.min(w*.328,h*.179),Math.min(w*.293,h*.136)):
+ blend(Math.min(w*.161,h*.19),Math.min(w*.184,h*.28),Math.min(w*.194,h*.265),Math.min(w*.19,h*.266))
+ return {r:r*(1+macro*(compact?.62:.96)),macro,x:w*(compact?.5:blend(.645,.5,.5,.306)),
  y:h*(compact?blend(.593,.50,.5,.30):blend(.51,.515,.51,.52)),
- compact,a,b,k,rx:blend(-.822,-2.85,-.04,-.10),ry:blend(.14,.18,0,-.22),rz:blend(-.38,-.5,0,-.17)}
+ compact,a,b,k,rx:blend(-.914,.24,-.04,-.10)-macro*.165,ry:blend(.124,Math.PI+.192,TAU,TAU-.22)+macro*.097,rz:blend(-.34,-.186,0,-.17)+macro*.236}
 }

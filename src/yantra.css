@@ -245,3 +245,12 @@ html:has(.vy-stage dialog[open]){overflow:hidden}
 
 .vy-tools button[aria-pressed=true]{background:#16372e;color:var(--paper);border-radius:24px}
 @media(max-width:390px){.vy-tools button{padding-inline:9px}}
+
+/* The macro push passes behind the navigation on both sides of the split. */
+.vy-stage.vy-closeup :is(header,footer)>nav{
+ color:var(--paper);background:#0c221fea;padding-inline:18px;border-radius:32px
+}
+.vy-stage.vy-closeup :is(header,footer)>nav button{color:var(--paper)}
+.vy-stage.vy-closeup.vy-portrait :is(.vy-shortcut,.vy-burger){
+ color:var(--paper);background:#10251fe6;border-radius:40px
+}
